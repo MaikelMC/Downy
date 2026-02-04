@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="author" content="Kinary">
+    <meta name="description" content="Limpiador Inteligente de Descargas - Desarrollado por Kinary">
+    <title>{% block title %}Organizador de Descargas{% endblock %} | Kinary</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <script>
+        // Aplicar tema antes de que se renderice la página para evitar flash
+        (function() {
+            const savedTheme = localStorage.getItem('kinary-theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        })();
+    </script>
+    <style>
+        :root {
+            --kinary-primary: #667eea;
+            --kinary-secondary: #764ba2;
+            --kinary-accent: #5a67d8;
+            --kinary-dark: #2d3748;
+            --kinary-light: #f7fafc;
+            /* Variables de tema claro */
+            --bg-main: linear-gradient(135deg, #f7fafc 0%, #e2e8f0 100%);
+            --bg-card: #ffffff;
+            --text-primary: #2d3748;
+            --text-secondary: #6c757d;
+            --text-muted: #a0aec0;
+            --border-color: #e2e8f0;
+            --input-bg: #ffffff;
+            --code-bg: #e9ecef;
+        }
+        
+        [data-theme="dark"] {
+            --bg-main: linear-gradient(135deg, #1a202c 0%, #2d3748 100%);
+            --bg-card: #2d3748;
+            --text-primary: #f7fafc;
+            --text-secondary: #a0aec0;
+            --text-muted: #718096;
+            --border-color: #4a5568;
+            --input-bg: #4a5568;
+            --code-bg: #4a5568;
+        }
+        
+        body {
+            background: var(--bg-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: var(--text-primary);
+            transition: background 0.3s, color 0.3s;
+        }
+        
+        .sidebar {
+            background: linear-gradient(180deg, var(--kinary-primary) 0%, var(--kinary-secondary) 100%);
+            min-height: calc(100vh - 40px);
+            padding-top: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* Branding Kinary */
+        .kinary-brand {
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .kinary-logo {
+            width: 42px;
+            height: 42px;
+            background: linear-gradient(135deg, #fff 0%, #e2e8f0 100%);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 1.1rem;
+            color: var(--kinary-primary);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+        
+        .kinary-brand-text {
+            color: white;
+        }
+        
+        .kinary-brand-text .brand-name {
+            font-size: 1.1rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+        
+        .kinary-brand-text .app-name {
+            font-size: 0.7rem;
+            opacity: 0.85;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .sidebar .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            padding: 0.75rem 1.5rem;
+            margin: 0.25rem 0.5rem;
+            border-radius: 0.5rem;
+            transition: all 0.3s;
+        }
+        
+        .sidebar .nav-link:hover,
+        .sidebar .nav-link.active {
+            color: white;
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .sidebar .nav-link i {
+            margin-right: 0.5rem;
+        }
+        
+        .sidebar-nav {
+            flex: 1;
+            padding-top: 0.5rem;
+        }
+        
+        /* Footer del sidebar con marca de agua */
+        .sidebar-footer {
+            padding: 1rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+        }
+        
+        .sidebar-footer .powered-by {
+            font-size: 0.65rem;
+            color: rgba(255, 255, 255, 0.5);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 0.25rem;
+        }
+        
+        .sidebar-footer .kinary-watermark {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+        }
+        
+        .sidebar-footer .kinary-watermark .k-icon {
+            width: 18px;
+            height: 18px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.65rem;
+            font-weight: 800;
+        }
+        
+        .main-content {
+            padding: 1.5rem 2rem;
+            flex: 1;
+        }
+        
+        /* Footer global con marca Kinary */
+        .kinary-footer {
+            background: var(--kinary-dark);
+            color: rgba(255,255,255,0.6);
+            padding: 0.5rem 0;
+            font-size: 0.75rem;
+            text-align: center;
+        }
+        
+        .kinary-footer a {
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+        }
+        
+        .kinary-footer a:hover {
+            color: white;
+        }
+        
+        .kinary-footer .footer-brand {
+            font-weight: 600;
+            color: rgba(255,255,255,0.9);
+        }
+        
+        .card {
+            border: none;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07);
+            background: var(--bg-card);
+            color: var(--text-primary);
+            transition: background 0.3s, color 0.3s;
+        }
+        
+        .card-body {
+            background: var(--bg-card);
+            color: var(--text-primary);
+        }
+        
+        [data-theme="dark"] .card {
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+        
+        .card-header {
+            background: linear-gradient(135deg, var(--kinary-primary) 0%, var(--kinary-secondary) 100%);
+            color: white;
+            border-radius: 1rem 1rem 0 0 !important;
+        }
+        
+        /* Dark mode para inputs y formularios */
+        [data-theme="dark"] .form-control,
+        [data-theme="dark"] .form-select {
+            background-color: var(--input-bg);
+            border-color: var(--border-color);
+            color: var(--text-primary);
+        }
+        
+        [data-theme="dark"] .form-control:focus,
+        [data-theme="dark"] .form-select:focus {
+            background-color: var(--input-bg);
+            border-color: var(--kinary-primary);
+            color: var(--text-primary);
+        }
+        
+        [data-theme="dark"] .form-control::placeholder {
+            color: var(--text-muted);
+        }
+        
+        [data-theme="dark"] .form-text {
+            color: var(--text-secondary) !important;
+        }
+        
+        [data-theme="dark"] .form-check-label {
+            color: var(--text-primary);
+        }
+        
+        [data-theme="dark"] code {
+            background: var(--code-bg);
+            color: #e9ecef;
+        }
+        
+        [data-theme="dark"] .text-muted {
+            color: var(--text-secondary) !important;
+        }
+        
+        [data-theme="dark"] .extension-badge {
+            background: var(--code-bg);
+            color: var(--text-primary);
+        }
+        
+        [data-theme="dark"] .table {
+            color: var(--text-primary);
+            background-color: transparent;
+        }
+        
+        [data-theme="dark"] .table > :not(caption) > * > * {
+            background-color: transparent;
+            border-bottom-color: var(--border-color);
+            color: var(--text-primary);
+        }
+        
+        [data-theme="dark"] .table-striped > tbody > tr:nth-of-type(odd) > * {
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+        
+        [data-theme="dark"] .table-striped > tbody > tr:nth-of-type(even) > * {
+            background-color: transparent;
+        }
+        
+        [data-theme="dark"] .table-hover > tbody > tr:hover > * {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        [data-theme="dark"] .table thead th {
+            background-color: rgba(255, 255, 255, 0.05);
+            border-bottom-color: var(--border-color);
+            color: var(--text-primary);
+        }
+        
+        [data-theme="dark"] .table-responsive {
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+        }
+        
+        [data-theme="dark"] .table-dark {
+            --bs-table-color: var(--text-primary);
+            --bs-table-bg: var(--bg-card);
+            --bs-table-border-color: var(--border-color);
+            --bs-table-striped-bg: rgba(255, 255, 255, 0.05);
+            --bs-table-striped-color: var(--text-primary);
+            --bs-table-hover-bg: rgba(255, 255, 255, 0.1);
+            --bs-table-hover-color: var(--text-primary);
+        }
+        
+        [data-theme="dark"] .alert-info {
+            background-color: rgba(102, 126, 234, 0.2);
+            border-color: rgba(102, 126, 234, 0.3);
+            color: #a3bffa;
+        }
+        
+        [data-theme="dark"] .btn-outline-secondary {
+            color: var(--text-secondary);
+            border-color: var(--border-color);
+        }
+        
+        [data-theme="dark"] .btn-outline-secondary:hover {
+            background-color: var(--border-color);
+            color: var(--text-primary);
+        }
+        
+        [data-theme="dark"] .btn-outline-primary {
+            color: var(--kinary-primary);
+            border-color: var(--kinary-primary);
+        }
+        
+        [data-theme="dark"] .btn-outline-danger {
+            color: #fc8181;
+            border-color: #fc8181;
+        }
+        
+        [data-theme="dark"] .btn-light {
+            background-color: var(--bg-card);
+            border-color: var(--border-color);
+            color: var(--text-primary);
+        }
+        
+        [data-theme="dark"] .btn-light:hover {
+            background-color: var(--border-color);
+            border-color: var(--border-color);
+            color: var(--text-primary);
+        }
+        
+        [data-theme="dark"] .btn-light:focus {
+            background-color: var(--border-color);
+            border-color: var(--kinary-primary);
+            color: var(--text-primary);
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+        
+        [data-theme="dark"] h1, [data-theme="dark"] h2, [data-theme="dark"] h3,
+        [data-theme="dark"] h4, [data-theme="dark"] h5, [data-theme="dark"] h6 {
+            color: var(--text-primary);
+        }
+        
+        /* Toggle de tema */
+        .theme-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 0.5rem 1rem;
+            margin: 0.5rem;
+            border-radius: 0.5rem;
+            background: rgba(255, 255, 255, 0.1);
+            cursor: pointer;
+            transition: all 0.3s;
+            color: rgba(255, 255, 255, 0.8);
+            border: none;
+            width: calc(100% - 1rem);
+        }
+        
+        .theme-toggle:hover {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+        
+        .theme-toggle i {
+            font-size: 1rem;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--kinary-primary) 0%, var(--kinary-secondary) 100%);
+            border: none;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(135deg, var(--kinary-secondary) 0%, var(--kinary-primary) 100%);
+        }
+        
+        .stat-card {
+            padding: 1.25rem;
+            text-align: center;
+        }
+        
+        .stat-card .number {
+            font-size: 2.25rem;
+            font-weight: bold;
+            color: var(--kinary-primary);
+        }
+        
+        .stat-card .label {
+            color: #6c757d;
+            font-size: 0.85rem;
+        }
+        
+        .monitor-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .monitor-status .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        
+        .monitor-status .dot.active {
+            background: #28a745;
+        }
+        
+        .monitor-status .dot.inactive {
+            background: #dc3545;
+            animation: none;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .extension-badge {
+            font-family: monospace;
+            background: #e9ecef;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+            margin: 0.125rem;
+            display: inline-block;
+            font-size: 0.8rem;
+        }
+        
+        /* Versión badge */
+        .version-badge {
+            font-size: 0.6rem;
+            background: rgba(255,255,255,0.15);
+            padding: 0.15rem 0.4rem;
+            border-radius: 3px;
+            margin-left: 0.5rem;
+            vertical-align: middle;
+        }
+        
+        /* Sistema de Notificaciones Kinary */
+        .kinary-toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 400px;
+        }
+        
+        .kinary-toast {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+            padding: 16px 20px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            animation: kinarySlideIn 0.3s ease-out;
+            border-left: 4px solid var(--kinary-primary);
+        }
+        
+        .kinary-toast.success {
+            border-left-color: #28a745;
+        }
+        
+        .kinary-toast.error {
+            border-left-color: #dc3545;
+        }
+        
+        .kinary-toast.warning {
+            border-left-color: #ffc107;
+        }
+        
+        .kinary-toast.info {
+            border-left-color: var(--kinary-primary);
+        }
+        
+        .kinary-toast-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 14px;
+        }
+        
+        .kinary-toast.success .kinary-toast-icon {
+            background: rgba(40, 167, 69, 0.15);
+            color: #28a745;
+        }
+        
+        .kinary-toast.error .kinary-toast-icon {
+            background: rgba(220, 53, 69, 0.15);
+            color: #dc3545;
+        }
+        
+        .kinary-toast.warning .kinary-toast-icon {
+            background: rgba(255, 193, 7, 0.15);
+            color: #856404;
+        }
+        
+        .kinary-toast.info .kinary-toast-icon {
+            background: rgba(102, 126, 234, 0.15);
+            color: var(--kinary-primary);
+        }
+        
+        .kinary-toast-content {
+            flex: 1;
+        }
+        
+        .kinary-toast-title {
+            font-weight: 600;
+            color: var(--kinary-dark);
+            margin-bottom: 2px;
+            font-size: 0.95rem;
+        }
+        
+        .kinary-toast-message {
+            color: #6c757d;
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
+        
+        .kinary-toast-close {
+            background: none;
+            border: none;
+            color: #adb5bd;
+            cursor: pointer;
+            padding: 0;
+            font-size: 18px;
+            line-height: 1;
+            transition: color 0.2s;
+        }
+        
+        .kinary-toast-close:hover {
+            color: var(--kinary-dark);
+        }
+        
+        .kinary-toast.hiding {
+            animation: kinarySlideOut 0.3s ease-in forwards;
+        }
+        
+        @keyframes kinarySlideIn {
+            from {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        @keyframes kinarySlideOut {
+            from {
+                opacity: 1;
+                transform: translateX(0);
+            }
+            to {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+        }
+        
+        /* Modal de confirmación Kinary */
+        .kinary-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            animation: kinaryFadeIn 0.2s ease-out;
+        }
+        
+        .kinary-modal {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 400px;
+            width: 90%;
+            animation: kinaryZoomIn 0.3s ease-out;
+            overflow: hidden;
+        }
+        
+        .kinary-modal-header {
+            background: linear-gradient(135deg, var(--kinary-primary) 0%, var(--kinary-secondary) 100%);
+            color: white;
+            padding: 20px 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .kinary-modal-header.danger {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        }
+        
+        .kinary-modal-header i {
+            font-size: 24px;
+        }
+        
+        .kinary-modal-header h5 {
+            margin: 0;
+            font-weight: 600;
+        }
+        
+        .kinary-modal-body {
+            padding: 24px;
+            color: var(--kinary-dark);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+        
+        .kinary-modal-footer {
+            padding: 16px 24px;
+            background: #f8f9fa;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+        
+        .kinary-modal-btn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+        }
+        
+        .kinary-modal-btn.cancel {
+            background: #e9ecef;
+            color: var(--kinary-dark);
+        }
+        
+        .kinary-modal-btn.cancel:hover {
+            background: #dee2e6;
+        }
+        
+        .kinary-modal-btn.confirm {
+            background: linear-gradient(135deg, var(--kinary-primary) 0%, var(--kinary-secondary) 100%);
+            color: white;
+        }
+        
+        .kinary-modal-btn.confirm:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        
+        .kinary-modal-btn.danger {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+            color: white;
+        }
+        
+        .kinary-modal-btn.danger:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(220, 53, 69, 0.4);
+        }
+        
+        @keyframes kinaryFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes kinaryZoomIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid flex-grow-1">
+        <div class="row h-100">
+            <!-- Sidebar -->
+            <div class="col-md-3 col-lg-2 sidebar p-0">
+                <!-- Logo y marca Kinary -->
+                <div class="kinary-brand">
+                    <div class="kinary-logo">K</div>
+                    <div class="kinary-brand-text">
+                        <div class="brand-name">Kinary</div>
+                        <div class="app-name">Limpiador Inteligente</div>
+                    </div>
+                </div>
+                
+                <!-- Navegación -->
+                <nav class="nav flex-column sidebar-nav">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" 
+                       href="{% url 'organizador:dashboard' %}">
+                        <i class="bi bi-speedometer2"></i> Dashboard
+                    </a>
+                    <a class="nav-link {% if 'configuracion' in request.path %}active{% endif %}" 
+                       href="{% url 'organizador:configuracion' %}">
+                        <i class="bi bi-gear"></i> Configuración
+                    </a>
+                    <a class="nav-link {% if 'categorias' in request.path %}active{% endif %}" 
+                       href="{% url 'organizador:categorias' %}">
+                        <i class="bi bi-tags"></i> Categorías
+                    </a>
+                    <a class="nav-link {% if 'historial' in request.path %}active{% endif %}" 
+                       href="{% url 'organizador:historial' %}">
+                        <i class="bi bi-clock-history"></i> Historial
+                    </a>
+                    <hr class="my-2 mx-3" style="border-color: rgba(255,255,255,0.2);">
+                    <a class="nav-link {% if 'configurar-ia' in request.path %}active{% endif %}" 
+                       href="{% url 'organizador:configurar_ia' %}">
+                        <i class="bi bi-robot"></i> IA Inteligente 🤖
+                    </a>
+                    <a class="nav-link {% if 'acerca' in request.path %}active{% endif %}" 
+                       href="{% url 'organizador:acerca' %}">
+                        <i class="bi bi-info-circle"></i> Acerca de Kinary
+                    </a>
+                </nav>
+                
+                <!-- Toggle de tema -->
+                <button class="theme-toggle" id="themeToggle" onclick="KinaryTheme.toggle()">
+                    <i class="bi bi-sun-fill" id="themeIconLight"></i>
+                    <i class="bi bi-moon-fill" id="themeIconDark" style="display: none;"></i>
+                    <span id="themeText">Modo oscuro</span>
+                </button>
+                
+                <!-- Footer del sidebar con marca de agua -->
+                <div class="sidebar-footer">
+                    <a href="{% url 'organizador:acerca' %}" class="text-decoration-none">
+                        <div class="powered-by">Desarrollado por</div>
+                        <div class="kinary-watermark">
+                            <span class="k-icon">K</span> Kinary
+                        </div>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Main Content -->
+            <div class="col-md-9 col-lg-10 main-content">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+                
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Footer global Kinary -->
+    <footer class="kinary-footer">
+        <span class="footer-brand">Kinary</span> · Limpiador Inteligente de Descargas · © 2026 Todos los derechos reservados
+    </footer>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Contenedor de notificaciones Kinary -->
+    <div class="kinary-toast-container" id="kinaryToastContainer"></div>
+    
+    <!-- Sistema de Notificaciones y Modales Kinary -->
+    <script>
+    const KinaryUI = {
+        // Mostrar notificación toast
+        toast(message, type = 'info', title = null, duration = 4000) {
+            const container = document.getElementById('kinaryToastContainer');
+            const toast = document.createElement('div');
+            toast.className = `kinary-toast ${type}`;
+            
+            const icons = {
+                success: 'bi-check-lg',
+                error: 'bi-x-lg',
+                warning: 'bi-exclamation-triangle',
+                info: 'bi-info-lg'
+            };
+            
+            const titles = {
+                success: 'Éxito',
+                error: 'Error',
+                warning: 'Advertencia',
+                info: 'Información'
+            };
+            
+            toast.innerHTML = `
+                <div class="kinary-toast-icon">
+                    <i class="bi ${icons[type] || icons.info}"></i>
+                </div>
+                <div class="kinary-toast-content">
+                    <div class="kinary-toast-title">${title || titles[type] || titles.info}</div>
+                    <div class="kinary-toast-message">${message}</div>
+                </div>
+                <button class="kinary-toast-close" onclick="KinaryUI.closeToast(this)">&times;</button>
+            `;
+            
+            container.appendChild(toast);
+            
+            // Auto-cerrar
+            if (duration > 0) {
+                setTimeout(() => {
+                    this.closeToast(toast.querySelector('.kinary-toast-close'));
+                }, duration);
+            }
+            
+            return toast;
+        },
+        
+        // Cerrar toast
+        closeToast(btn) {
+            const toast = btn.closest ? btn.closest('.kinary-toast') : btn.parentElement;
+            if (toast && !toast.classList.contains('hiding')) {
+                toast.classList.add('hiding');
+                setTimeout(() => toast.remove(), 300);
+            }
+        },
+        
+        // Notificaciones rápidas
+        success(message, title) { return this.toast(message, 'success', title); },
+        error(message, title) { return this.toast(message, 'error', title); },
+        warning(message, title) { return this.toast(message, 'warning', title); },
+        info(message, title) { return this.toast(message, 'info', title); },
+        
+        // Modal de confirmación (reemplazo de confirm())
+        confirm(message, options = {}) {
+            return new Promise((resolve) => {
+                const {
+                    title = 'Confirmar acción',
+                    confirmText = 'Confirmar',
+                    cancelText = 'Cancelar',
+                    danger = false,
+                    icon = danger ? 'bi-exclamation-triangle' : 'bi-question-circle'
+                } = options;
+                
+                // Remover cualquier modal existente primero
+                document.querySelectorAll('.kinary-modal-overlay').forEach(el => el.remove());
+                
+                const overlay = document.createElement('div');
+                overlay.className = 'kinary-modal-overlay';
+                overlay.setAttribute('data-kinary-modal', 'true');
+                
+                const modalHTML = `
+                    <div class="kinary-modal" onclick="event.stopPropagation()">
+                        <div class="kinary-modal-header ${danger ? 'danger' : ''}">
+                            <i class="bi ${icon}"></i>
+                            <h5>${title}</h5>
+                        </div>
+                        <div class="kinary-modal-body">
+                            ${message}
+                        </div>
+                        <div class="kinary-modal-footer">
+                            <button type="button" class="kinary-modal-btn cancel" id="kinaryBtnCancel">${cancelText}</button>
+                            <button type="button" class="kinary-modal-btn ${danger ? 'danger' : 'confirm'}" id="kinaryBtnConfirm">${confirmText}</button>
+                        </div>
+                    </div>
+                `;
+                
+                overlay.innerHTML = modalHTML;
+                document.body.appendChild(overlay);
+                
+                let resolved = false;
+                
+                const closeModal = (result) => {
+                    if (resolved) return;
+                    resolved = true;
+                    overlay.style.opacity = '0';
+                    overlay.style.transition = 'opacity 0.15s';
+                    setTimeout(() => {
+                        if (overlay.parentNode) {
+                            overlay.parentNode.removeChild(overlay);
+                        }
+                        resolve(result);
+                    }, 150);
+                };
+                
+                // Usar IDs únicos para evitar cualquier conflicto
+                document.getElementById('kinaryBtnCancel').onclick = function(e) {
+                    e.stopPropagation();
+                    closeModal(false);
+                    return false;
+                };
+                
+                document.getElementById('kinaryBtnConfirm').onclick = function(e) {
+                    e.stopPropagation();
+                    closeModal(true);
+                    return false;
+                };
+                
+                // Click en overlay (fuera del modal) cierra
+                overlay.onclick = function(e) {
+                    if (e.target === overlay) {
+                        closeModal(false);
+                    }
+                };
+                
+                // Escape para cerrar
+                const escHandler = (e) => {
+                    if (e.key === 'Escape') {
+                        document.removeEventListener('keydown', escHandler);
+                        closeModal(false);
+                    }
+                };
+                document.addEventListener('keydown', escHandler);
+            });
+        },
+        
+        // Alert personalizado (reemplazo de alert())
+        alert(message, type = 'info', title = null) {
+            return new Promise((resolve) => {
+                const icons = {
+                    success: 'bi-check-circle',
+                    error: 'bi-x-circle',
+                    warning: 'bi-exclamation-triangle',
+                    info: 'bi-info-circle'
+                };
+                
+                const titles = {
+                    success: 'Operación exitosa',
+                    error: 'Ha ocurrido un error',
+                    warning: 'Advertencia',
+                    info: 'Información'
+                };
+                
+                const overlay = document.createElement('div');
+                overlay.className = 'kinary-modal-overlay';
+                overlay.innerHTML = `
+                    <div class="kinary-modal">
+                        <div class="kinary-modal-header ${type === 'error' ? 'danger' : ''}">
+                            <i class="bi ${icons[type] || icons.info}"></i>
+                            <h5>${title || titles[type] || titles.info}</h5>
+                        </div>
+                        <div class="kinary-modal-body">
+                            ${message}
+                        </div>
+                        <div class="kinary-modal-footer">
+                            <button class="kinary-modal-btn confirm">Aceptar</button>
+                        </div>
+                    </div>
+                `;
+                
+                document.body.appendChild(overlay);
+                
+                const close = () => {
+                    overlay.style.animation = 'kinaryFadeIn 0.2s ease-out reverse';
+                    setTimeout(() => {
+                        overlay.remove();
+                        resolve();
+                    }, 200);
+                };
+                
+                overlay.querySelector('.confirm').onclick = close;
+                overlay.onclick = (e) => { if (e.target === overlay) close(); };
+                overlay.querySelector('.confirm').focus();
+            });
+        }
+    };
+    
+    // Hacer disponible globalmente
+    window.KinaryUI = KinaryUI;
+    
+    // Sistema de temas Kinary
+    const KinaryTheme = {
+        init() {
+            const savedTheme = localStorage.getItem('kinary-theme') || 'light';
+            this.applyTheme(savedTheme);
+        },
+        
+        toggle() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            this.applyTheme(newTheme);
+            localStorage.setItem('kinary-theme', newTheme);
+            KinaryUI.success(
+                newTheme === 'dark' ? 'Modo oscuro activado' : 'Modo claro activado',
+                'Tema cambiado'
+            );
+        },
+        
+        applyTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            const iconLight = document.getElementById('themeIconLight');
+            const iconDark = document.getElementById('themeIconDark');
+            const themeText = document.getElementById('themeText');
+            
+            if (iconLight && iconDark && themeText) {
+                if (theme === 'dark') {
+                    iconLight.style.display = 'none';
+                    iconDark.style.display = 'inline';
+                    themeText.textContent = 'Modo claro';
+                } else {
+                    iconLight.style.display = 'inline';
+                    iconDark.style.display = 'none';
+                    themeText.textContent = 'Modo oscuro';
+                }
+            }
+        }
+    };
+    
+    // Inicializar tema
+    window.KinaryTheme = KinaryTheme;
+    document.addEventListener('DOMContentLoaded', () => KinaryTheme.init());
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

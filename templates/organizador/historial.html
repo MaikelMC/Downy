@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+
+{% block title %}Historial - Downy{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="mb-4">
+    <h1 style="font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; margin: 0;">Historial de Actividad</h1>
+    <p style="font-size: 0.9375rem; color: var(--color-text-secondary); margin: 0.5rem 0 0;">
+        Registro completo de todos los archivos movidos
+    </p>
+</div>
+
+<!-- Filter Section -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <input type="text" class="form-control" id="filtroNombre" placeholder="Buscar por nombre..." style="border-radius: var(--radius-md);">
+    </div>
+    <div class="col-md-4">
+        <select class="form-select" id="filtroCategoria" style="border-radius: var(--radius-md);">
+            <option value="">Todas las categorías</option>
+            {% for categoria in categorias %}
+            <option value="{{ categoria.id }}">{{ categoria.nombre }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-4">
+        <select class="form-select" id="filtroEstado" style="border-radius: var(--radius-md);">
+            <option value="">Todos los estados</option>
+            <option value="exitoso">Exitoso</option>
+            <option value="error">Error</option>
+        </select>
+    </div>
+</div>
+
+<!-- History Table -->
+<div class="card">
+    <div class="card-body" style="padding: 0;">
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Estado</th>
+                        <th>Archivo</th>
+                        <th>Categoría</th>
+                        <th>Nombre Original</th>
+                        <th style="width: 180px;">Fecha</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in historial %}
+                    <tr class="historial-row" data-categoria="{{ item.categoria.id|default:'' }}" 
+                        data-nombre="{{ item.nombre_archivo|lower }}" 
+                        data-exitoso="{% if item.exitoso %}exitoso{% else %}error{% endif %}">
+                        <td>
+                            {% if item.exitoso %}
+                                <span style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.375rem 0.75rem; background: var(--color-success-subtle); border-radius: var(--radius-sm); font-size: 0.8125rem; font-weight: 600; color: #065F46;">
+                                    <i class="bi bi-check-circle-fill"></i>
+                                    Exitoso
+                                </span>
+                            {% else %}
+                                <span style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.375rem 0.75rem; background: var(--color-danger-subtle); border-radius: var(--radius-sm); font-size: 0.8125rem; font-weight: 600; color: #991B1B;">
+                                    <i class="bi bi-x-circle-fill"></i>
+                                    Error
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: var(--spacing-sm);">
+                                <span class="badge badge-primary" style="font-family: monospace;">{{ item.extension|upper }}</span>
+                                <span style="word-break: break-word;">{{ item.nombre_archivo|truncatechars:40 }}</span>
+                            </div>
+                        </td>
+                        <td>
+                            {% if item.categoria %}
+                                <span class="badge badge-primary">{{ item.categoria.nombre }}</span>
+                            {% else %}
+                                <span style="color: var(--color-text-tertiary); font-size: 0.875rem;">—</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if item.nombre_original %}
+                                <code style="background: var(--color-bg-tertiary); padding: 0.25rem 0.5rem; border-radius: 0.375rem; font-size: 0.8125rem;">{{ item.nombre_original|truncatechars:30 }}</code>
+                            {% else %}
+                                <span style="color: var(--color-text-tertiary); font-size: 0.875rem;">—</span>
+                            {% endif %}
+                        </td>
+                        <td style="font-size: 0.875rem; color: var(--color-text-secondary);">
+                            {{ item.fecha_movimiento|date:"d/m/Y H:i" }}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" style="text-align: center; padding: 3rem var(--spacing-lg);">
+                            <i class="bi bi-inbox" style="font-size: 3rem; color: var(--color-text-tertiary); opacity: 0.5; display: block; margin-bottom: var(--spacing-md);"></i>
+                            <p style="font-size: 1.125rem; font-weight: 600; color: var(--color-text-primary); margin: 0;">No hay actividad registrada</p>
+                            <p style="color: var(--color-text-secondary); margin: 0.5rem 0;">Cuando muevas archivos, aparecerán aquí</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Pagination if needed -->
+{% if is_paginated %}
+<div style="display: flex; justify-content: center; align-items: center; gap: var(--spacing-sm); margin-top: var(--spacing-xl); padding: var(--spacing-lg); flex-wrap: wrap;">
+    {% if page_obj.has_previous %}
+    <a href="?page=1" class="btn btn-secondary btn-sm"><i class="bi bi-chevron-double-left"></i></a>
+    <a href="?page={{ page_obj.previous_page_number }}" class="btn btn-secondary btn-sm"><i class="bi bi-chevron-left"></i></a>
+    {% endif %}
+    
+    <span style="padding: 0.5rem 1rem; background: var(--color-bg-tertiary); border-radius: var(--radius-md); font-size: 0.875rem; font-weight: 600;">
+        Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+    </span>
+    
+    {% if page_obj.has_next %}
+    <a href="?page={{ page_obj.next_page_number }}" class="btn btn-secondary btn-sm"><i class="bi bi-chevron-right"></i></a>
+    <a href="?page={{ page_obj.paginator.num_pages }}" class="btn btn-secondary btn-sm"><i class="bi bi-chevron-double-right"></i></a>
+    {% endif %}
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Simple client-side filtering
+function aplicarFiltros() {
+    const nombre = document.getElementById('filtroNombre').value.toLowerCase();
+    const categoria = document.getElementById('filtroCategoria').value;
+    const estado = document.getElementById('filtroEstado').value;
+    
+    document.querySelectorAll('.historial-row').forEach(row => {
+        const coincideNombre = row.dataset.nombre.includes(nombre);
+        const coincideCategoria = !categoria || row.dataset.categoria === categoria;
+        const coincideEstado = !estado || row.dataset.exitoso === estado;
+        
+        row.style.display = (coincideNombre && coincideCategoria && coincideEstado) ? '' : 'none';
+    });
+}
+
+document.getElementById('filtroNombre')?.addEventListener('keyup', aplicarFiltros);
+document.getElementById('filtroCategoria')?.addEventListener('change', aplicarFiltros);
+document.getElementById('filtroEstado')?.addEventListener('change', aplicarFiltros);
+</script>
+{% endblock %}

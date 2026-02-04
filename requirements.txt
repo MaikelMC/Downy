@@ -1,0 +1,8 @@
+Django>=4.2
+watchdog>=3.0.0
+pywebview>=4.0
+pyinstaller>=6.0
+mistralai>=1.0.0
+python-docx>=1.1.0
+PyPDF2>=3.0.0
+python-magic-bin>=0.4.14

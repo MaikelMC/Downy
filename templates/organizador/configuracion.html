@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+
+{% block title %}Configuración - Downy{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="mb-4">
+    <h1 style="font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; margin: 0;">Configuración</h1>
+    <p style="font-size: 0.9375rem; color: var(--color-text-secondary); margin: 0.5rem 0 0;">
+        Ajusta los parámetros de tu organizador
+    </p>
+</div>
+
+<!-- General Settings Card -->
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="card-header-icon bi bi-sliders"></i>
+        <h4 class="card-header-title">Configuración General</h4>
+    </div>
+    <div class="card-body">
+        <form method="post">
+            {% csrf_token %}
+            
+            <!-- Carpeta de Origen -->
+            <div class="form-group">
+                <label for="carpeta_origen" class="form-label">Carpeta de Descargas a Monitorear</label>
+                <div style="display: flex; gap: var(--spacing-sm);">
+                    <input type="text" class="form-control" id="carpeta_origen" name="carpeta_origen" 
+                           value="{{ config.carpeta_origen }}" required style="flex: 1;">
+                    <button type="button" class="btn btn-secondary" id="btnSeleccionarOrigen">
+                        <i class="bi bi-folder2-open"></i> Seleccionar
+                    </button>
+                </div>
+                <span class="form-text">
+                    Ejemplo: <code>~/Downloads</code> o <code>C:\Users\Usuario\Downloads</code>
+                </span>
+            </div>
+            
+            <!-- Active Monitor Toggle -->
+            <div class="form-group">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="activo" name="activo" 
+                           {% if config.activo %}checked{% endif %}>
+                    <label class="form-check-label" for="activo">
+                        <strong>Monitor Activo</strong>
+                        <span style="color: var(--color-text-secondary); font-weight: 400;">- Activa o desactiva el monitoreo automático</span>
+                    </label>
+                </div>
+            </div>
+            
+            <!-- Auto Move Toggle -->
+            <div class="form-group">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="mover_automaticamente" 
+                           name="mover_automaticamente" {% if config.mover_automaticamente %}checked{% endif %}>
+                    <label class="form-check-label" for="mover_automaticamente">
+                        <strong>Mover Automáticamente</strong>
+                        <span style="color: var(--color-text-secondary); font-weight: 400;">- Si está desactivado, solo registra la actividad</span>
+                    </label>
+                </div>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div style="display: flex; gap: var(--spacing-sm); margin-top: var(--spacing-lg); padding-top: var(--spacing-lg); border-top: 1px solid var(--color-border);">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-circle"></i> Guardar Cambios
+                </button>
+                <a href="{% url 'organizador:dashboard' %}" class="btn btn-secondary">
+                    <i class="bi bi-x-circle"></i> Cancelar
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- AI Features Card -->
+<div class="card mb-4" style="border: 2px solid var(--color-secondary-dark); overflow: hidden;">
+    <div class="card-header" style="background: linear-gradient(135deg, var(--color-secondary) 0%, var(--color-secondary-dark) 100%); color: white; border: none;">
+        <i class="card-header-icon bi bi-robot" style="color: white;"></i>
+        <h4 class="card-header-title" style="color: white;">Renombrado Inteligente con IA</h4>
+    </div>
+    <div class="card-body">
+        <p style="font-size: 0.9375rem; margin: 0 0 var(--spacing-sm);">
+            Configura Mistral AI para renombrar automáticamente tus documentos según su contenido.
+        </p>
+        <p style="font-size: 0.8125rem; color: var(--color-text-secondary); margin: 0 0 var(--spacing-md);">
+            Formatos soportados: <code>.docx</code>, <code>.pdf</code>, <code>.txt</code>, <code>.md</code>
+        </p>
+        <a href="{% url 'organizador:configurar_ia' %}" class="btn" style="background: linear-gradient(135deg, var(--color-secondary) 0%, var(--color-secondary-dark) 100%); color: white; border: none; font-weight: 600;">
+            <i class="bi bi-arrow-right"></i> Configurar IA
+        </a>
+    </div>
+</div>
+
+<!-- Information Card -->
+<div class="card">
+    <div class="card-header" style="background: var(--color-info-subtle); border-bottom: 1px solid var(--color-border);">
+        <i class="card-header-icon bi bi-info-circle" style="color: var(--color-info);"></i>
+        <h4 class="card-header-title">Información del Sistema</h4>
+    </div>
+    <div class="card-body">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: var(--spacing-lg);">
+            <div>
+                <p style="font-size: 0.8125rem; color: var(--color-text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 0.5rem;">Última Actualización</p>
+                <p style="font-size: 1rem; font-weight: 600; color: var(--color-text-primary); margin: 0;">{{ config.fecha_actualizacion|date:"d/m/Y - H:i" }}</p>
+            </div>
+            <div>
+                <p style="font-size: 0.8125rem; color: var(--color-text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 0.5rem;">Estado del Monitor</p>
+                <p style="font-size: 1rem; font-weight: 600; margin: 0;">
+                    {% if config.activo %}
+                        <span style="color: var(--color-success); display: flex; align-items: center; gap: 0.5rem;">
+                            <i class="bi bi-check-circle-fill"></i> Activo
+                        </span>
+                    {% else %}
+                        <span style="color: var(--color-text-secondary); display: flex; align-items: center; gap: 0.5rem;">
+                            <i class="bi bi-dash-circle-fill"></i> Inactivo
+                        </span>
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('btnSeleccionarOrigen')?.addEventListener('click', async () => {
+    try {
+        const initial = document.getElementById('carpeta_origen').value || '';
+        const url = new URL('{% url "organizador:api_seleccionar_carpeta" %}', window.location.origin);
+        if (initial) url.searchParams.set('initial', initial);
+        
+        const res = await fetch(url);
+        const data = await res.json();
+        
+        if (data.ok && data.path) {
+            document.getElementById('carpeta_origen').value = data.path;
+            KinaryToast.success('Carpeta seleccionada correctamente');
+        } else if (data.cancelled) {
+            // Usuario canceló
+        } else {
+            KinaryToast.error(data.error || 'No se pudo seleccionar carpeta');
+        }
+    } catch (e) {
+        console.error(e);
+        KinaryToast.error('Error al seleccionar carpeta');
+    }
+});
+</script>
+{% endblock %}

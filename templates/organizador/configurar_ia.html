@@ -1,0 +1,260 @@
+{% extends 'base.html' %}
+
+{% block title %}Configurar IA - Downy{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="mb-4">
+    <h1 style="font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; margin: 0;">Renombrado Inteligente</h1>
+    <p style="font-size: 0.9375rem; color: var(--color-text-secondary); margin: 0.5rem 0 0;">
+        Configura Mistral AI para renombrar automáticamente tus documentos
+    </p>
+</div>
+
+<!-- AI Service Status -->
+<div class="alert {% if ia_disponible %}alert-success{% else %}alert-warning{% endif %} mb-4">
+    {% if ia_disponible %}
+        <i class="bi bi-check-circle-fill"></i>
+        <div>
+            <strong>Servicio de IA Disponible</strong>
+            <p style="margin: 0.5rem 0 0; font-size: 0.9rem;">Mistral AI está instalado y listo. Solo necesitas tu API key.</p>
+        </div>
+    {% else %}
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <div>
+            <strong>Servicio de IA No Disponible</strong>
+            <p style="margin: 0.5rem 0 0; font-size: 0.9rem;">Instala <code>mistralai</code> para habilitar esta función.</p>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Main Configuration Card -->
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="card-header-icon bi bi-sliders"></i>
+        <h4 class="card-header-title">Configuración de IA</h4>
+    </div>
+    <div class="card-body">
+        <form method="POST" class="needs-validation">
+            {% csrf_token %}
+            
+            <!-- Enable IA Rename Toggle -->
+            <div class="form-group" style="margin-bottom: var(--spacing-lg); padding-bottom: var(--spacing-lg); border-bottom: 1px solid var(--color-border);">
+                <div class="form-check" style="display: flex; align-items: flex-start;">
+                    <input 
+                        class="form-check-input" 
+                        type="checkbox" 
+                        id="renombrado_ia_activo" 
+                        name="renombrado_ia_activo"
+                        {% if config.renombrado_ia_activo %}checked{% endif %}
+                        {% if not ia_disponible %}disabled{% endif %}
+                        style="width: 20px; height: 20px; cursor: pointer; margin-top: 0.25rem;">
+                    <label class="form-check-label" for="renombrado_ia_activo" style="cursor: pointer; margin-left: var(--spacing-md); flex: 1;">
+                        <strong style="font-size: 1rem;">Activar Renombrado Inteligente</strong>
+                        <p style="color: var(--color-text-secondary); margin: 0.5rem 0 0; font-size: 0.9375rem;">
+                            Cuando está activado, los documentos se renombrarán automáticamente según su contenido.
+                        </p>
+                    </label>
+                </div>
+            </div>
+            
+            <!-- API Key Input -->
+            <div class="form-group" style="margin-bottom: var(--spacing-lg);">
+                <label for="api_key_mistral" class="form-label">
+                    <strong>API Key de Mistral AI</strong>
+                </label>
+                <div class="input-group">
+                    <input 
+                        type="password" 
+                        class="form-control" 
+                        id="api_key_mistral" 
+                        name="api_key_mistral"
+                        placeholder="Ingresa tu API key"
+                        value=""
+                        {% if not ia_disponible or api_key_guardada %}disabled{% endif %}>
+                    <div class="input-group-append">
+                        <button type="button" class="btn btn-outline-secondary" id="btnToggleVisibility" onclick="togglePasswordVisibility('api_key_mistral', this)">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                        <button type="button" id="btnEnviarNuevaKey" class="btn btn-outline-secondary" style="display: {% if api_key_guardada %}inline-flex{% else %}none{% endif %}; margin-left: 0.5rem;">
+                            <i class="bi bi-pencil-square" style="margin-right:0.5rem"></i>Enviar nueva key
+                        </button>
+                    </div>
+                </div>
+                <span class="form-text">
+                    Tu API key se almacenará de forma segura en tu dispositivo.
+                </span>
+            </div>
+            
+            <!-- How It Works -->
+            <div class="alert alert-info" style="margin-bottom: var(--spacing-lg);">
+                <strong style="display: flex; align-items: center; gap: var(--spacing-sm); margin-bottom: var(--spacing-md);">
+                    <i class="bi bi-info-circle-fill"></i>
+                    🚀 Nuevo Flujo: Confirmación Manual
+                </strong>
+                <p style="margin: 0; font-size: 0.9375rem; line-height: 1.6;">
+                    Ahora con control total sobre tus archivos:
+                </p>
+                <ol style="margin: 0.5rem 0 0; padding-left: 1.5rem; font-size: 0.9375rem; line-height: 1.6;">
+                    <li><strong>📊 Análisis:</strong> El sistema extrae el contenido de tus documentos de forma local</li>
+                    <li><strong>🤖 Sugerencias:</strong> Envía un análisis a Mistral AI para generar nombres descriptivos</li>
+                    <li><strong>👀 Review:</strong> Ve todos los análisis pendientes en el Dashboard de IA</li>
+                    <li><strong>✅ Confirmación:</strong> Revisa cada sugerencia antes de aplicar cambios</li>
+                    <li><strong>🎉 Aplicación:</strong> Renombra solo los archivos que confirmes</li>
+                </ol>
+            </div>
+            
+            <!-- Get API Key Section -->
+            <style>
+                /* Forzar contraste correcto en la tarjeta de obtención de API Key */
+                .get-api-card, .get-api-card p, .get-api-card li, .get-api-card ol {
+                    color: var(--color-text-primary, #2d3748) !important;
+                }
+                .get-api-card a { color: var(--color-primary, #3B82F6) !important; text-decoration: none; font-weight: 600; }
+                
+                /* Modo oscuro usando data-theme (compatible con el sistema de la app) */
+                [data-theme="dark"] .get-api-card,
+                [data-theme="dark"] .get-api-card p,
+                [data-theme="dark"] .get-api-card li,
+                [data-theme="dark"] .get-api-card ol {
+                    color: #f7fafc !important;
+                }
+                [data-theme="dark"] .get-api-card {
+                    background: rgba(45,55,72,0.55) !important;
+                    border-color: rgba(255,255,255,0.06) !important;
+                }
+                [data-theme="dark"] .get-api-card a { color: #60A5FA !important; }
+                [data-theme="dark"] .get-api-card h5 { color: #f7fafc !important; }
+            </style>
+            <div class="card get-api-card" style="background: var(--color-bg-secondary); border: 1px solid var(--color-border-subtle); margin-bottom: var(--spacing-lg);">
+                <div class="card-body">
+                    <h5 style="font-weight: 600; margin-bottom: var(--spacing-sm);">¿No tienes una API Key?</h5>
+                    <ol style="margin: 0; padding-left: 1.5rem; font-size: 0.9375rem; line-height: 1.6;">
+                        <li>Ve a <a href="https://console.mistral.ai" target="_blank" rel="noopener" style="color: var(--color-primary); text-decoration: none; font-weight: 600;">console.mistral.ai</a></li>
+                        <li>Crea una cuenta o inicia sesión</li>
+                        <li>Accede a la sección "API Keys"</li>
+                        <li>Crea una nueva clave y cópiala aquí</li>
+                    </ol>
+                </div>
+            </div>
+            
+            {% if api_key_guardada %}
+            <div class="alert alert-success">
+                <i class="bi bi-check-circle-fill"></i>
+                <strong>API Key Configurada</strong>
+                <p style="margin: 0.5rem 0 0; font-size: 0.9rem;">Ya tienes una API key guardada. Ingresa una nueva si deseas cambiarla.</p>
+            </div>
+            {% endif %}
+            
+            <!-- Action Buttons -->
+            <div style="display: flex; gap: var(--spacing-sm); margin-top: var(--spacing-lg); padding-top: var(--spacing-lg); border-top: 1px solid var(--color-border);">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-circle"></i> Guardar Configuración
+                </button>
+                <a href="{% url 'organizador:configuracion' %}" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Volver
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Supported Formats -->
+<div class="card">
+    <div class="card-header">
+        <i class="card-header-icon bi bi-file-earmark"></i>
+        <h4 class="card-header-title">Formatos Soportados</h4>
+    </div>
+    <div class="card-body">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--spacing-lg);">
+            <div style="display: flex; align-items: center; gap: var(--spacing-md);">
+                <div style="width: 40px; height: 40px; background: rgba(59, 130, 246, 0.15); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; color: var(--color-primary); font-size: 1.25rem;">
+                    <i class="bi bi-file-earmark-word"></i>
+                </div>
+                <div>
+                    <p style="font-weight: 600; margin: 0; font-size: 0.9375rem;">Word</p>
+                    <p style="margin: 0; font-size: 0.8125rem; color: var(--color-text-secondary);">.docx</p>
+                </div>
+            </div>
+            
+            <div style="display: flex; align-items: center; gap: var(--spacing-md);">
+                <div style="width: 40px; height: 40px; background: rgba(239, 68, 68, 0.15); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; color: var(--color-danger); font-size: 1.25rem;">
+                    <i class="bi bi-file-earmark-pdf"></i>
+                </div>
+                <div>
+                    <p style="font-weight: 600; margin: 0; font-size: 0.9375rem;">PDF</p>
+                    <p style="margin: 0; font-size: 0.8125rem; color: var(--color-text-secondary);">.pdf</p>
+                </div>
+            </div>
+            
+            <div style="display: flex; align-items: center; gap: var(--spacing-md);">
+                <div style="width: 40px; height: 40px; background: rgba(107, 114, 128, 0.15); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; color: var(--color-text-secondary); font-size: 1.25rem;">
+                    <i class="bi bi-file-earmark-text"></i>
+                </div>
+                <div>
+                    <p style="font-weight: 600; margin: 0; font-size: 0.9375rem;">Texto</p>
+                    <p style="margin: 0; font-size: 0.8125rem; color: var(--color-text-secondary);">.txt, .md</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function togglePasswordVisibility(inputId, button) {
+    const input = document.getElementById(inputId);
+    const icon = button.querySelector('i');
+    
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.className = 'bi bi-eye-slash';
+    } else {
+        input.type = 'password';
+        icon.className = 'bi bi-eye';
+    }
+}
+
+// Mostrar mensaje de éxito si se guardó correctamente
+{% if messages %}
+document.addEventListener('DOMContentLoaded', () => {
+    {% for message in messages %}
+        {% if message.tags == 'success' %}
+        KinaryToast.success('{{ message }}');
+        {% elif message.tags == 'error' %}
+        KinaryToast.error('{{ message }}');
+        {% endif %}
+    {% endfor %}
+});
+{% endif %}
+
+// Manejo del botón "Enviar nueva key" para desbloquear el input
+document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('btnEnviarNuevaKey');
+    const input = document.getElementById('api_key_mistral');
+    const btnToggle = document.getElementById('btnToggleVisibility');
+    if (!btn || !input) return;
+
+    btn.addEventListener('click', () => {
+        if (input.disabled) {
+            input.disabled = false;
+            input.focus();
+            btn.textContent = 'Cancelar';
+            btn.classList.remove('btn-outline-secondary');
+            btn.classList.add('btn-danger');
+        } else {
+            // Cancelar: volver a estado bloqueado
+            input.value = '';
+            input.disabled = true;
+            btn.textContent = 'Enviar nueva key';
+            btn.classList.remove('btn-danger');
+            btn.classList.add('btn-outline-secondary');
+        }
+    });
+    // Asegurar que el botón de visibilidad siempre esté visible
+    if (btnToggle) btnToggle.style.display = 'inline-flex';
+});
+</script>
+{% endblock %}

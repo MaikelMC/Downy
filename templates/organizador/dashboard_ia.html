@@ -1,0 +1,890 @@
+{% extends "base.html" %}
+
+{% block title %}
+Dashboard de IA - Renombrado Inteligente | Kinary
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container premium">
+    <!-- Header Profesional -->
+    <div class="dashboard-header">
+        <div class="header-content">
+            <div class="header-title">
+                <i class="fas fa-file-csv" style="font-size: 2.5rem; color: #667eea; margin-right: 1rem;"></i>
+                <div class="title-text">
+                    <h1>Renombrado Inteligente</h1>
+                    <p class="subtitle">Gestiona archivos con análisis potenciado por IA Mistral</p>
+                </div>
+            </div>
+            <button class="btn-analyze-premium" id="btnAnalizarCarpeta" onclick="analizarCarpeta()">
+                <span class="btn-icon"><i class="fas fa-wand-magic-sparkles"></i></span>
+                <span class="btn-text">Analizar Carpeta</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Métricas Premium con Colores Diferenciados -->
+    <!-- Tabs Mejorados -->
+    <div class="tabs-section">
+        <div class="tabs-navigation">
+            <button class="tab-btn active" id="tab-pendientes" onclick="cambiarTab('pendiente', '#listaPendientes', this)">
+                <span class="tab-icon"><i class="fas fa-hourglass-end"></i></span>
+                <span class="tab-label">Pendientes</span>
+                <span class="tab-badge pending-badge" id="badge-pendientes">{{ total_pendientes }}</span>
+            </button>
+            <button class="tab-btn" id="tab-confirmados" onclick="cambiarTab('confirmado', '#listaConfirmados', this)">
+                <span class="tab-icon"><i class="fas fa-check"></i></span>
+                <span class="tab-label">Confirmados</span>
+                <span class="tab-badge confirmed-badge" id="badge-confirmados">{{ total_confirmados }}</span>
+            </button>
+            <button class="tab-btn" id="tab-aplicados" onclick="cambiarTab('aplicado', '#listaAplicados', this)">
+                <span class="tab-icon"><i class="fas fa-check-double"></i></span>
+                <span class="tab-label">Aplicados</span>
+            </button>
+            <button class="tab-btn" id="tab-rechazados" onclick="cambiarTab('rechazado', '#listaRechazados', this)">
+                <span class="tab-icon"><i class="fas fa-times-circle"></i></span>
+                <span class="tab-label">Rechazados</span>
+            </button>
+        </div>
+
+        <!-- Contenido Tabs -->
+        <div class="tabs-content">
+            <!-- TAB: Pendientes -->
+            <div id="pendientes" class="tab-pane active">
+                <div class="tab-header">
+                    <h2>Análisis Pendientes</h2>
+                    <p>Revisa y confirma los cambios sugeridos por la IA</p>
+                </div>
+                <div class="tab-body">
+                    <div id="listaPendientes" class="analisis-list">
+                        <div class="empty-state">
+                            <i class="fas fa-inbox"></i>
+                            <p>Cargando análisis...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: Confirmados -->
+            <div id="confirmados" class="tab-pane">
+                <div class="tab-header">
+                    <h2>En Cola de Procesamiento</h2>
+                    <p>Archivos listos para ser renombrados automáticamente</p>
+                </div>
+                <div class="tab-body">
+                    <div id="listaConfirmados" class="analisis-list">
+                        <div class="empty-state">
+                            <i class="fas fa-inbox"></i>
+                            <p>Cargando análisis...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: Aplicados -->
+            <div id="aplicados" class="tab-pane">
+                <div class="tab-header">
+                    <h2>Renombrados Exitosos</h2>
+                    <p>Historial de archivos procesados correctamente</p>
+                </div>
+                <div class="tab-body">
+                    <div id="listaAplicados" class="analisis-list">
+                        <div class="empty-state">
+                            <i class="fas fa-inbox"></i>
+                            <p>Cargando análisis...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: Rechazados -->
+            <div id="rechazados" class="tab-pane">
+                <div class="tab-header">
+                    <h2>Análisis Rechazados</h2>
+                    <p>Archivos que no fueron procesados</p>
+                </div>
+                <div class="tab-body">
+                    <div id="listaRechazados" class="analisis-list">
+                        <div class="empty-state">
+                            <i class="fas fa-inbox"></i>
+                            <p>Cargando análisis...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    :root {
+        --pending-color: #667eea;
+        --pending-dark: #5568d3;
+        --pending-light: #e8d5f2;
+        
+        --confirmed-color: #f5576c;
+        --confirmed-dark: #d4354b;
+        --confirmed-light: #ffe6f0;
+        
+        --applied-color: #00d4ff;
+        --applied-dark: #00b8d4;
+        --applied-light: #d4f5ff;
+        
+        --rejected-color: #fa709a;
+        --rejected-dark: #d45573;
+        --rejected-light: #ffe8d4;
+        
+        --text-primary: #2d3748;
+        --text-secondary: #718096;
+        --border-color: #e2e8f0;
+        --bg-light: #f7fafc;
+        --bg-card: #ffffff;
+        --shadow-color: rgba(0, 0, 0, 0.08);
+    }
+
+    /* Modo oscuro compatible con el sistema de temas de la app */
+    [data-theme="dark"] {
+        --text-primary: #f7fafc;
+        --text-secondary: #e2e8f0;
+        --border-color: #4a5568;
+        --bg-light: #1a202c;
+        --bg-card: #2d3748;
+        --shadow-color: rgba(0, 0, 0, 0.4);
+        
+        --pending-light: rgba(102, 126, 234, 0.2);
+        --confirmed-light: rgba(245, 87, 108, 0.2);
+        --applied-light: rgba(0, 212, 255, 0.2);
+        --rejected-light: rgba(250, 112, 154, 0.2);
+    }
+    
+    /* Fallback para prefers-color-scheme cuando no hay data-theme */
+    @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+            --text-primary: #f7fafc;
+            --text-secondary: #e2e8f0;
+            --border-color: #4a5568;
+            --bg-light: #1a202c;
+            --bg-card: #2d3748;
+            --shadow-color: rgba(0, 0, 0, 0.4);
+            
+            --pending-light: rgba(102, 126, 234, 0.2);
+            --confirmed-light: rgba(245, 87, 108, 0.2);
+            --applied-light: rgba(0, 212, 255, 0.2);
+            --rejected-light: rgba(250, 112, 154, 0.2);
+        }
+    }
+
+    .dashboard-container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 2rem 1.5rem;
+    }
+
+    .dashboard-header {
+        margin-bottom: 3rem;
+        animation: slideDown 0.6s ease-out;
+    }
+
+    @keyframes slideDown {
+        from { opacity: 0; transform: translateY(-20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .header-content {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 2rem;
+    }
+
+    .header-title {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+    }
+
+    .title-icon {
+        width: 60px;
+        height: 60px;
+        background: linear-gradient(135deg, var(--pending-color) 0%, var(--pending-dark) 100%);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+        color: white;
+        box-shadow: 0 8px 24px rgba(102, 126, 234, 0.3);
+    }
+
+    .title-text h1 {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin: 0;
+    }
+
+    .subtitle {
+        font-size: 0.95rem;
+        color: var(--text-secondary);
+        margin: 0.5rem 0 0 0;
+    }
+
+    .btn-analyze-premium {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.875rem 1.75rem;
+        background: linear-gradient(135deg, var(--pending-color) 0%, var(--pending-dark) 100%);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 8px 24px rgba(102, 126, 234, 0.3);
+    }
+
+    .btn-analyze-premium:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 32px rgba(102, 126, 234, 0.4);
+    }
+
+    /* Métricas Grid */
+    .metrics-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 3rem;
+    }
+
+    .metric-card {
+        background: var(--bg-card);
+        border-radius: 12px;
+        padding: 1.5rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        border: 2px solid var(--border-color);
+        box-shadow: 0 2px 8px var(--shadow-color);
+    }
+
+    .metric-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 12px 32px var(--shadow-color);
+    }
+
+    .metric-card.active {
+        box-shadow: 0 8px 24px var(--shadow-color), inset 0 0 0 2px currentColor;
+    }
+
+    .metric-content { }
+
+    .metric-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 1rem;
+    }
+
+    .metric-label {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .metric-label h3 {
+        font-size: 0.95rem;
+        font-weight: 700;
+        margin: 0;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+    }
+
+    .metric-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        color: white;
+    }
+
+    /* Estilos para Pendientes */
+    .metric-pending { border-color: var(--pending-light); }
+    .pending-icon {
+        background: linear-gradient(135deg, var(--pending-color) 0%, var(--pending-dark) 100%);
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    }
+    .pending-text { color: var(--pending-color); }
+    .pending-value {
+        color: var(--pending-color);
+        font-size: 2.5rem;
+        font-weight: 800;
+        text-shadow: 0 2px 4px rgba(102, 126, 234, 0.15);
+    }
+    .pending-progress { background: linear-gradient(90deg, var(--pending-color) 0%, var(--pending-dark) 100%); }
+    .pending-badge { background: var(--pending-color); }
+
+    /* Estilos para Confirmados */
+    .metric-confirmed { border-color: var(--confirmed-light); }
+    .confirmed-icon {
+        background: linear-gradient(135deg, var(--confirmed-color) 0%, var(--confirmed-dark) 100%);
+        box-shadow: 0 4px 12px rgba(245, 87, 108, 0.3);
+    }
+    .confirmed-text { color: var(--confirmed-color); }
+    .confirmed-value {
+        color: var(--confirmed-color);
+        font-size: 2.5rem;
+        font-weight: 800;
+        text-shadow: 0 2px 4px rgba(245, 87, 108, 0.15);
+    }
+    .confirmed-progress { background: linear-gradient(90deg, var(--confirmed-color) 0%, var(--confirmed-dark) 100%); }
+    .confirmed-badge { background: var(--confirmed-color); }
+
+    /* Estilos para Aplicados */
+    .metric-applied { border-color: var(--applied-light); }
+    .applied-icon {
+        background: linear-gradient(135deg, var(--applied-color) 0%, var(--applied-dark) 100%);
+        box-shadow: 0 4px 12px rgba(0, 212, 255, 0.3);
+    }
+    .applied-text { color: var(--applied-color); }
+    .applied-value {
+        color: var(--applied-color);
+        font-size: 2.5rem;
+        font-weight: 800;
+        text-shadow: 0 2px 4px rgba(0, 212, 255, 0.15);
+    }
+    .applied-progress { background: linear-gradient(90deg, var(--applied-color) 0%, var(--applied-dark) 100%); }
+
+    /* Estilos para Rechazados */
+    .metric-rejected { border-color: var(--rejected-light); }
+    .rejected-icon {
+        background: linear-gradient(135deg, var(--rejected-color) 0%, var(--rejected-dark) 100%);
+        box-shadow: 0 4px 12px rgba(250, 112, 154, 0.3);
+    }
+    .rejected-text { color: var(--rejected-color); }
+    .rejected-value {
+        color: var(--rejected-color);
+        font-size: 2.5rem;
+        font-weight: 800;
+        text-shadow: 0 2px 4px rgba(250, 112, 154, 0.15);
+    }
+    .rejected-progress { background: linear-gradient(90deg, var(--rejected-color) 0%, var(--rejected-dark) 100%); }
+
+    .metric-value { line-height: 1; }
+
+    .metric-bar {
+        height: 4px;
+        background: var(--border-color);
+        border-radius: 2px;
+        overflow: hidden;
+    }
+
+    .metric-progress {
+        height: 100%;
+        border-radius: 2px;
+        animation: progress 1.5s ease-out;
+    }
+
+    @keyframes progress {
+        from { width: 0; }
+        to { width: 60%; }
+    }
+
+    /* Tabs Section */
+    .tabs-section {
+        background: var(--bg-card);
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 8px 24px var(--shadow-color);
+    }
+
+    .tabs-navigation {
+        display: flex;
+        border-bottom: 1px solid var(--border-color);
+        padding: 0;
+        gap: 0;
+    }
+
+    .tab-btn {
+        flex: 1;
+        padding: 1.25rem 1.5rem;
+        background: var(--bg-card);
+        border: none;
+        cursor: pointer;
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+        border-bottom: 3px solid transparent;
+    }
+
+    .tab-btn:hover {
+        background: var(--bg-light);
+        color: var(--text-primary);
+    }
+
+    .tab-btn.active {
+        color: var(--pending-color);
+        border-bottom-color: var(--pending-color);
+        background: linear-gradient(180deg, rgba(102, 126, 234, 0.05) 0%, transparent 100%);
+    }
+
+    .tab-icon { font-size: 1.1rem; }
+
+    .tab-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 24px;
+        height: 24px;
+        color: white;
+        border-radius: 12px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        margin-left: auto;
+    }
+
+    /* Tab Content */
+    .tab-pane {
+        display: none;
+        animation: fadeIn 0.3s ease-out;
+    }
+
+    .tab-pane.active { display: block; }
+
+    @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+
+    .tab-header {
+        padding: 2rem;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .tab-header h2 {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin: 0 0 0.5rem 0;
+    }
+
+    .tab-header p {
+        color: var(--text-secondary);
+        margin: 0;
+        font-size: 0.95rem;
+    }
+
+    .tab-body { padding: 2rem; }
+
+    /* Análisis List */
+    .analisis-list {
+        display: grid;
+        gap: 1.25rem;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 3rem 2rem;
+        color: var(--text-secondary);
+    }
+
+    .empty-state i {
+        font-size: 3rem;
+        opacity: 0.2;
+        display: block;
+        margin-bottom: 1rem;
+    }
+
+    .analisis-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1.5rem;
+        background: var(--bg-light);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        border-left: 4px solid var(--pending-color);
+        transition: all 0.3s ease;
+        animation: slideIn 0.3s ease-out;
+    }
+
+    @keyframes slideIn {
+        from { opacity: 0; transform: translateX(-10px); }
+        to { opacity: 1; transform: translateX(0); }
+    }
+
+    .analisis-item:hover {
+        background: var(--bg-card);
+        box-shadow: 0 8px 24px var(--shadow-color);
+        transform: translateX(4px);
+    }
+
+    .analisis-item.confirmado { border-left-color: var(--confirmed-color); }
+    .analisis-item.aplicado { border-left-color: var(--applied-color); opacity: 0.85; }
+    .analisis-item.rechazado { border-left-color: var(--rejected-color); opacity: 0.75; }
+
+    .analisis-left { flex: 1; }
+
+    .filename {
+        display: inline-block;
+        padding: 0.5rem 0.75rem;
+        background: var(--bg-card);
+        border-radius: 6px;
+        font-size: 0.85rem;
+        font-family: monospace;
+        border: 1px solid var(--border-color);
+        max-width: 300px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        margin-right: 0.5rem;
+        color: var(--text-primary);
+    }
+
+    .filename.current { 
+        color: #dc3545; 
+        border-color: #dc3545; 
+        font-weight: 600;
+        background: rgba(220, 53, 69, 0.1);
+    }
+    
+    .filename.suggested { 
+        color: #28a745; 
+        border-color: #28a745; 
+        font-weight: 600;
+        background: rgba(40, 167, 69, 0.1);
+    }
+
+    .analisis-right {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+        margin-left: 1.5rem;
+    }
+
+    .confidence {
+        text-align: center;
+        min-width: 80px;
+        font-weight: 700;
+    }
+
+    .confidence-value { font-size: 1.5rem; }
+    .confidence-label { font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; }
+    .confidence.high { color: var(--applied-color); }
+    .confidence.medium { color: #ffc107; }
+    .confidence.low { color: var(--rejected-color); }
+
+    .analisis-actions { display: flex; gap: 0.75rem; }
+
+    /* Buttons */
+    .btn {
+        padding: 0.5rem 0.875rem;
+        border: none;
+        border-radius: 6px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
+    .btn-success {
+        background: #28a745;
+        color: white;
+    }
+    .btn-success:hover { background: #1e7e34; transform: translateY(-2px); }
+
+    .btn-danger {
+        background: #dc3545;
+        color: white;
+    }
+    .btn-danger:hover { background: #c82333; transform: translateY(-2px); }
+
+    .btn-primary {
+        background: var(--pending-color);
+        color: white;
+    }
+    .btn-primary:hover { background: var(--pending-dark); transform: translateY(-2px); }
+
+    @media (max-width: 768px) {
+        .header-content {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        .analisis-right {
+            margin-left: 0;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        .analisis-item {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        .tab-label { display: none; }
+    }
+    
+    /* Modo oscuro para botones y elementos específicos */
+    [data-theme="dark"] .btn-success {
+        background: #22c55e;
+        box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3);
+    }
+    [data-theme="dark"] .btn-success:hover {
+        background: #16a34a;
+        box-shadow: 0 6px 16px rgba(34, 197, 94, 0.4);
+    }
+    
+    [data-theme="dark"] .btn-danger {
+        background: #ef4444;
+        box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+    }
+    [data-theme="dark"] .btn-danger:hover {
+        background: #dc2626;
+        box-shadow: 0 6px 16px rgba(239, 68, 68, 0.4);
+    }
+    
+    [data-theme="dark"] .btn-primary {
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    }
+    [data-theme="dark"] .btn-primary:hover {
+        box-shadow: 0 6px 16px rgba(102, 126, 234, 0.4);
+    }
+    
+    /* Mejoras de contraste en modo oscuro */
+    [data-theme="dark"] .filename {
+        background: #1a202c;
+        border-color: #4a5568;
+    }
+    
+    [data-theme="dark"] .filename.current {
+        background: rgba(239, 68, 68, 0.15);
+        color: #fca5a5;
+        border-color: #ef4444;
+    }
+    
+    [data-theme="dark"] .filename.suggested {
+        background: rgba(34, 197, 94, 0.15);
+        color: #86efac;
+        border-color: #22c55e;
+    }
+    
+    [data-theme="dark"] .empty-state {
+        color: #a0aec0;
+    }
+    
+    [data-theme="dark"] .empty-state i {
+        opacity: 0.4;
+    }
+    
+    /* Transición suave para los botones */
+    .btn {
+        transition: all 0.2s ease-out;
+    }
+    
+    .btn:active {
+        transform: scale(0.95);
+    }
+</style>
+
+<script>
+    let analisisActual = null;
+
+    function getCookie(name) {
+        const value = `; ${document.cookie}`;
+        const parts = value.split(`; ${name}=`);
+        if (parts.length === 2) return parts.pop().split(';').shift();
+    }
+
+    function getCSRFToken() {
+        return getCookie('csrftoken') || '';
+    }
+
+    function cambiarTab(estado, selector, btn) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        document.getElementById(estado === 'pendiente' ? 'pendientes' : 
+                                 estado === 'confirmado' ? 'confirmados' :
+                                 estado === 'aplicado' ? 'aplicados' : 'rechazados').classList.add('active');
+
+        cargarAnalisis(estado, selector);
+    }
+
+    function filtrarPorEstado(estado, element) {
+        document.querySelectorAll('.metric-card').forEach(c => c.classList.remove('active'));
+        element.classList.add('active');
+
+        const tabMap = {
+            'pendiente': { btn: document.getElementById('tab-pendientes'), selector: '#listaPendientes' },
+            'confirmado': { btn: document.getElementById('tab-confirmados'), selector: '#listaConfirmados' },
+            'aplicado': { btn: document.getElementById('tab-aplicados'), selector: '#listaAplicados' },
+            'rechazado': { btn: document.getElementById('tab-rechazados'), selector: '#listaRechazados' }
+        };
+
+        const config = tabMap[estado];
+        if (config) cambiarTab(estado, config.selector, config.btn);
+    }
+
+    function cargarAnalisis(estado, selector) {
+        const contenedor = document.querySelector(selector);
+        
+        fetch(`/api/analisis-ia/listar/?estado=${estado}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.ok) {
+                    if (data.analisis.length === 0) {
+                        contenedor.innerHTML = `<div class="empty-state"><i class="fas fa-inbox"></i><p>No hay análisis</p></div>`;
+                        return;
+                    }
+                    let html = '';
+                    data.analisis.forEach(analisis => {
+                        html += renderAnalisisItem(analisis, estado);
+                    });
+                    contenedor.innerHTML = html;
+                }
+            });
+    }
+
+    function renderAnalisisItem(analisis, estado) {
+        const confianzaClase = analisis.confianza < 50 ? 'low' : 
+                               analisis.confianza < 75 ? 'medium' : 'high';
+        
+        let botones = '';
+        if (estado === 'pendiente') {
+            botones = `
+                <button class="btn btn-success" onclick="confirmarAnalisisID(${analisis.id})"><i class="fas fa-check"></i> Confirmar</button>
+                <button class="btn btn-danger" onclick="rechazarAnalisisID(${analisis.id})"><i class="fas fa-times"></i> Rechazar</button>
+            `;
+        } else if (estado === 'confirmado') {
+            botones = `<button class="btn btn-primary" onclick="aplicarAnalisisID(${analisis.id})"><i class="fas fa-rocket"></i> Aplicar</button>`;
+        } else {
+            botones = `<span class="badge" style="background: ${estado === 'aplicado' ? '#28a745' : '#dc3545'}; color: white; padding: 0.5rem;">${estado === 'aplicado' ? '✓ Completado' : '✗ Rechazado'}</span>`;
+        }
+
+        return `
+            <div class="analisis-item ${analisis.estado}">
+                <div class="analisis-left">
+                    <div style="margin-bottom: 0.75rem;">
+                        <span class="filename current">${analisis.nombre_actual}</span>
+                        <span style="margin: 0 0.5rem; color: #999;">→</span>
+                        <span class="filename suggested">${analisis.nombre_sugerido}</span>
+                    </div>
+                    <div style="display: flex; gap: 1.5rem; font-size: 0.85rem; color: var(--text-secondary);">
+                        <span><i class="fas fa-lightbulb"></i> ${analisis.razon}</span>
+                        <span><i class="fas fa-calendar"></i> ${analisis.fecha}</span>
+                    </div>
+                </div>
+                <div class="analisis-right">
+                    <div class="confidence ${confianzaClase}">
+                        <div class="confidence-value">${analisis.confianza}%</div>
+                        <div class="confidence-label">Confianza</div>
+                    </div>
+                    <div class="analisis-actions">${botones}</div>
+                </div>
+            </div>
+        `;
+    }
+
+    function confirmarAnalisisID(id) {
+        if (!confirm('¿Confirmar este renombrado?')) return;
+        
+        fetch('/api/analisis-ia/confirmar/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCSRFToken() },
+            body: JSON.stringify({ id: id })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.ok) {
+                showAlert('success', '✓ Confirmado');
+                cargarAnalisis('pendiente', '#listaPendientes');
+                cargarAnalisis('confirmado', '#listaConfirmados');
+            } else {
+                showAlert('error', '✗ Error: ' + data.error);
+            }
+        });
+    }
+
+    function rechazarAnalisisID(id) {
+        if (!confirm('¿Rechazar este análisis?')) return;
+        
+        fetch('/api/analisis-ia/rechazar/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCSRFToken() },
+            body: JSON.stringify({ id: id })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.ok) {
+                showAlert('success', '✓ Rechazado');
+                cargarAnalisis('pendiente', '#listaPendientes');
+            } else {
+                showAlert('error', '✗ Error: ' + data.error);
+            }
+        });
+    }
+
+    function aplicarAnalisisID(id) {
+        if (!confirm('¿Aplicar renombrado? No se puede deshacer.')) return;
+        
+        fetch('/api/analisis-ia/aplicar/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCSRFToken() },
+            body: JSON.stringify({ id: id })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.ok) {
+                showAlert('success', '✓ Aplicado');
+                cargarAnalisis('confirmado', '#listaConfirmados');
+                cargarAnalisis('aplicado', '#listaAplicados');
+            } else {
+                showAlert('error', '✗ Error: ' + data.error);
+            }
+        });
+    }
+
+    function analizarCarpeta() {
+        const btn = document.getElementById('btnAnalizarCarpeta');
+        btn.disabled = true;
+        
+        fetch('/api/analisis-ia/analizar-carpeta/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCSRFToken() }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.ok) {
+                showAlert('success', '✓ Análisis completado');
+                cargarAnalisis('pendiente', '#listaPendientes');
+            } else {
+                showAlert('error', '✗ Error');
+            }
+            btn.disabled = false;
+        });
+    }
+
+    function showAlert(type, message) {
+        const alert = document.createElement('div');
+        alert.style.cssText = `position: fixed; top: 1.5rem; right: 1.5rem; padding: 1rem 1.5rem; border-radius: 8px; 
+            background: white; box-shadow: 0 8px 24px rgba(0,0,0,0.12); z-index: 999; 
+            border-left: 4px solid ${type === 'success' ? '#28a745' : '#dc3545'};`;
+        alert.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'}" style="color: ${type === 'success' ? '#28a745' : '#dc3545'}; margin-right: 0.5rem;"></i>${message}`;
+        document.body.appendChild(alert);
+        setTimeout(() => alert.remove(), 4000);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        cargarAnalisis('pendiente', '#listaPendientes');
+    });
+</script>
+{% endblock %}

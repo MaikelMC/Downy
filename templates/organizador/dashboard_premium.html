@@ -1,0 +1,397 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - Downy{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="mb-4">
+    <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+            <h1 style="font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; margin: 0;">Dashboard</h1>
+            <p style="font-size: 0.9375rem; color: var(--color-text-secondary); margin: 0.5rem 0 0;">
+                Monitoreo y control de tu organizador de archivos
+            </p>
+        </div>
+        
+        <!-- Monitor Status Controls -->
+        <div style="background: var(--color-bg-primary); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--spacing-md) var(--spacing-lg); display: flex; align-items: center; gap: var(--spacing-md);">
+            <div style="display: flex; align-items: center; gap: var(--spacing-sm);">
+                <div id="monitor-dot" style="width: 12px; height: 12px; border-radius: 50%; {% if estado_monitor.activo %}background: var(--color-success);{% else %}background: var(--color-text-tertiary);{% endif %} transition: background var(--transition-fast);"></div>
+                <span style="font-size: 0.9375rem; font-weight: 500; color: var(--color-text-primary);">
+                    Monitor: <strong id="monitor-estado" style="color: var(--color-primary);">{% if estado_monitor.activo %}Activo{% else %}Inactivo{% endif %}</strong>
+                </span>
+            </div>
+            
+            <div style="height: 20px; width: 1px; background: var(--color-border);"></div>
+            
+            <div style="display: flex; gap: var(--spacing-sm);">
+                <button id="btn-iniciar" class="btn btn-success btn-sm {% if estado_monitor.activo %}d-none{% endif %}" onclick="iniciarMonitor()">
+                    <i class="bi bi-play-circle"></i> Iniciar
+                </button>
+                <button id="btn-detener" class="btn btn-sm {% if not estado_monitor.activo %}d-none{% endif %}" style="background: var(--color-danger); color: white; border: none;" onclick="detenerMonitor()">
+                    <i class="bi bi-stop-circle"></i> Detener
+                </button>
+                <button id="btn-ordenar" class="btn btn-primary btn-sm" onclick="ordenarCarpeta()">
+                    <i class="bi bi-folder-symlink"></i> Ordenar Todo
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card" style="border: none; background: linear-gradient(135deg, var(--color-bg-primary) 0%, var(--color-bg-secondary) 100%);">
+            <div class="card-body" style="padding: var(--spacing-lg);">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                    <div>
+                        <p style="font-size: 0.8125rem; color: var(--color-text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin: 0; margin-bottom: 0.5rem;">Archivos Movidos</p>
+                        <div style="font-size: 2rem; font-weight: 700; color: var(--color-primary); line-height: 1;">{{ total_movidos }}</div>
+                    </div>
+                    <div style="width: 40px; height: 40px; background: var(--color-primary-subtle); border-radius: var(--radius-lg); display: flex; align-items: center; justify-content: center; font-size: 1.5rem;">
+                        <i class="bi bi-check-circle" style="color: var(--color-primary);"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card" style="border: none; background: linear-gradient(135deg, var(--color-bg-primary) 0%, var(--color-bg-secondary) 100%);">
+            <div class="card-body" style="padding: var(--spacing-lg);">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                    <div>
+                        <p style="font-size: 0.8125rem; color: var(--color-text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin: 0; margin-bottom: 0.5rem;">Categorías</p>
+                        <div style="font-size: 2rem; font-weight: 700; color: var(--color-secondary); line-height: 1;">{{ categorias|length }}</div>
+                    </div>
+                    <div style="width: 40px; height: 40px; background: rgba(139, 92, 246, 0.15); border-radius: var(--radius-lg); display: flex; align-items: center; justify-content: center; font-size: 1.5rem;">
+                        <i class="bi bi-tag" style="color: var(--color-secondary);"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card" style="border: none; background: linear-gradient(135deg, var(--color-bg-primary) 0%, var(--color-bg-secondary) 100%);">
+            <div class="card-body" style="padding: var(--spacing-lg);">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                    <div>
+                        <p style="font-size: 0.8125rem; color: var(--color-text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin: 0; margin-bottom: 0.5rem;">Errores</p>
+                        <div style="font-size: 2rem; font-weight: 700; color: var(--color-danger); line-height: 1;">{{ total_errores }}</div>
+                    </div>
+                    <div style="width: 40px; height: 40px; background: var(--color-danger-subtle); border-radius: var(--radius-lg); display: flex; align-items: center; justify-content: center; font-size: 1.5rem;">
+                        <i class="bi bi-exclamation-circle" style="color: var(--color-danger);"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Configuration Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="card-header-icon bi bi-folder"></i>
+                <h4 class="card-header-title">Carpeta Monitoreada</h4>
+            </div>
+            <div class="card-body">
+                <code style="background: var(--color-bg-tertiary); padding: var(--spacing-sm) var(--spacing-md); border-radius: var(--radius-md); display: block; word-break: break-all; font-size: 0.875rem; color: var(--color-text-primary);">{{ config.carpeta_origen }}</code>
+                <a href="{% url 'organizador:configuracion' %}" class="btn btn-secondary btn-sm mt-3">
+                    <i class="bi bi-pencil"></i> Editar
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="card-header-icon bi bi-tags"></i>
+                <h4 class="card-header-title">Categorías Activas</h4>
+            </div>
+            <div class="card-body">
+                <div style="display: flex; flex-wrap: wrap; gap: var(--spacing-sm); margin-bottom: var(--spacing-md);">
+                    {% for categoria in categorias %}
+                        <span class="badge badge-primary">{{ categoria.nombre }}</span>
+                    {% empty %}
+                        <span style="color: var(--color-text-secondary); font-size: 0.9375rem;">No hay categorías configuradas</span>
+                    {% endfor %}
+                </div>
+                <a href="{% url 'organizador:categorias' %}" class="btn btn-secondary btn-sm">
+                    <i class="bi bi-plus"></i> Gestionar
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activity -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <div>
+            <i class="card-header-icon bi bi-clock-history"></i>
+            <h4 class="card-header-title">Actividad Reciente</h4>
+        </div>
+        <a href="{% url 'organizador:historial' %}" class="btn btn-secondary btn-sm">
+            <i class="bi bi-arrow-right"></i> Ver Más
+        </a>
+    </div>
+    <div class="card-body" style="padding: 0;">
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Estado</th>
+                        <th>Archivo</th>
+                        <th>Categoría</th>
+                        <th>Fecha</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in historial %}
+                    <tr>
+                        <td>
+                            {% if item.exitoso %}
+                                <i class="bi bi-check-circle-fill" style="color: var(--color-success); font-size: 1.1rem;"></i>
+                            {% else %}
+                                <i class="bi bi-x-circle-fill" style="color: var(--color-danger); font-size: 1.1rem;"></i>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <code style="background: var(--color-bg-tertiary); padding: 0.25rem 0.5rem; border-radius: 0.375rem; font-size: 0.8125rem;">{{ item.extension }}</code>
+                            <span style="margin-left: var(--spacing-sm);">{{ item.nombre_archivo|truncatechars:30 }}</span>
+                        </td>
+                        <td>{{ item.categoria.nombre|default:"-" }}</td>
+                        <td style="font-size: 0.875rem; color: var(--color-text-secondary);">{{ item.fecha_movimiento|date:"d/m/Y H:i" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" style="text-align: center; padding: 3rem var(--spacing-lg); color: var(--color-text-secondary);">
+                            <i class="bi bi-inbox" style="font-size: 2rem; margin-bottom: var(--spacing-md); display: block; opacity: 0.5;"></i>
+                            No hay actividad registrada
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Resultados -->
+<div id="modalResultados" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center;">
+    <div style="background: var(--color-bg-secondary); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); max-width: 500px; width: 90%; padding: var(--spacing-2xl); animation: slideUp 300ms ease-out;">
+        <div style="display: flex; align-items: center; gap: var(--spacing-md); margin-bottom: var(--spacing-lg);">
+            <div id="modalIcon" style="width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; background: var(--color-success-subtle);">
+                <i class="bi bi-check-circle" style="color: var(--color-success);"></i>
+            </div>
+            <div>
+                <h3 style="margin: 0; font-size: 1.25rem; font-weight: 700;">Organización Completada</h3>
+                <p style="margin: 0.25rem 0 0; color: var(--color-text-secondary); font-size: 0.9375rem;">Resumen de la operación</p>
+            </div>
+        </div>
+
+        <div style="background: var(--color-bg-primary); border-radius: var(--radius-md); padding: var(--spacing-lg); margin-bottom: var(--spacing-lg);">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-lg);">
+                <div>
+                    <p style="margin: 0; font-size: 0.8125rem; color: var(--color-text-secondary); text-transform: uppercase; font-weight: 600; letter-spacing: 0.05em;">Archivos Movidos</p>
+                    <div style="font-size: 1.75rem; font-weight: 700; color: var(--color-success); margin-top: 0.5rem;">
+                        <span id="modalMovidos">0</span>
+                    </div>
+                </div>
+                <div>
+                    <p style="margin: 0; font-size: 0.8125rem; color: var(--color-text-secondary); text-transform: uppercase; font-weight: 600; letter-spacing: 0.05em;">Errores</p>
+                    <div style="font-size: 1.75rem; font-weight: 700; color: var(--color-danger); margin-top: 0.5rem;">
+                        <span id="modalErrores">0</span>
+                    </div>
+                </div>
+                <div>
+                    <p style="margin: 0; font-size: 0.8125rem; color: var(--color-text-secondary); text-transform: uppercase; font-weight: 600; letter-spacing: 0.05em;">Ignorados</p>
+                    <div style="font-size: 1.75rem; font-weight: 700; color: var(--color-warning); margin-top: 0.5rem;">
+                        <span id="modalIgnorados">0</span>
+                    </div>
+                </div>
+                <div>
+                    <p style="margin: 0; font-size: 0.8125rem; color: var(--color-text-secondary); text-transform: uppercase; font-weight: 600; letter-spacing: 0.05em;">Total</p>
+                    <div style="font-size: 1.75rem; font-weight: 700; color: var(--color-primary); margin-top: 0.5rem;">
+                        <span id="modalTotal">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <p id="modalMensaje" style="margin: 0 0 var(--spacing-lg); color: var(--color-text-secondary); text-align: center; font-size: 0.9375rem;"></p>
+
+        <div style="display: flex; gap: var(--spacing-md);">
+            <button onclick="cerrarModalResultados()" style="flex: 1; padding: var(--spacing-md); background: var(--color-bg-primary); color: var(--color-primary); border: 1px solid var(--color-border); border-radius: var(--radius-md); font-weight: 600; cursor: pointer; transition: all var(--transition-fast);" onmouseover="this.style.background='var(--color-primary)'; this.style.color='white';" onmouseout="this.style.background='var(--color-bg-primary)'; this.style.color='var(--color-primary)';">
+                Cerrar
+            </button>
+            <button onclick="recargarPagina()" style="flex: 1; padding: var(--spacing-md); background: var(--color-primary); color: white; border: none; border-radius: var(--radius-md); font-weight: 600; cursor: pointer; transition: all var(--transition-fast);" onmouseover="this.style.background='#2563eb';" onmouseout="this.style.background='var(--color-primary)';">
+                Actualizar
+            </button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function getCSRFToken() {
+    const tokenInput = document.querySelector('input[name="csrfmiddlewaretoken"]');
+    if (tokenInput) {
+        return tokenInput.value;
+    }
+    const cookies = document.cookie.split(';');
+    for (let cookie of cookies) {
+        const [name, value] = cookie.trim().split('=');
+        if (name === 'csrftoken') {
+            return decodeURIComponent(value);
+        }
+    }
+    return null;
+}
+
+function actualizarUI(activo) {
+    const dot = document.getElementById('monitor-dot');
+    const estado = document.getElementById('monitor-estado');
+    const btnIniciar = document.getElementById('btn-iniciar');
+    const btnDetener = document.getElementById('btn-detener');
+    
+    if (activo) {
+        dot.style.background = 'var(--color-success)';
+        estado.textContent = 'Activo';
+        estado.style.color = 'var(--color-success)';
+        btnIniciar.classList.add('d-none');
+        btnDetener.classList.remove('d-none');
+    } else {
+        dot.style.background = 'var(--color-text-tertiary)';
+        estado.textContent = 'Inactivo';
+        estado.style.color = 'var(--color-text-secondary)';
+        btnIniciar.classList.remove('d-none');
+        btnDetener.classList.add('d-none');
+    }
+}
+
+function iniciarMonitor() {
+    KinaryToast.info('Iniciando monitor...');
+    fetch('{% url "organizador:api_monitor_iniciar" %}', {
+        method: 'POST',
+        headers: {'X-CSRFToken': getCSRFToken()},
+    })
+    .then(r => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+    })
+    .then(data => {
+        console.log('Respuesta iniciar:', data);
+        if (data.ok) {
+            actualizarUI(true);
+            KinaryToast.success('Monitor iniciado correctamente');
+        } else {
+            KinaryToast.error(data.mensaje || 'Error al iniciar el monitor');
+        }
+    })
+    .catch(e => {
+        console.error('Error iniciando monitor:', e);
+        KinaryToast.error('Error de conexión: ' + e.message);
+    });
+}
+
+function detenerMonitor() {
+    KinaryToast.info('Deteniendo monitor...');
+    fetch('{% url "organizador:api_monitor_detener" %}', {
+        method: 'POST',
+        headers: {'X-CSRFToken': getCSRFToken()},
+    })
+    .then(r => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+    })
+    .then(data => {
+        console.log('Respuesta detener:', data);
+        actualizarUI(false);
+        KinaryToast.warning('Monitor detenido');
+    })
+    .catch(e => {
+        console.error('Error deteniendo monitor:', e);
+        KinaryToast.error('Error de conexión: ' + e.message);
+    });
+}
+
+function ordenarCarpeta() {
+    console.log('Iniciando ordenarCarpeta...');
+    KinaryToast.info('Ordenando archivos...');
+    const url = '{% url "organizador:api_ordenar_carpeta" %}';
+    console.log('URL:', url);
+    
+    fetch(url, {
+        method: 'POST',
+        headers: {'X-CSRFToken': getCSRFToken()},
+    })
+    .then(r => {
+        console.log('Response status:', r.status);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+    })
+    .then(data => {
+        console.log('Respuesta ordenar:', data);
+        if (data && data.ok) {
+            mostrarModalResultados(data);
+        } else {
+            KinaryToast.error(data?.mensaje || 'Error al ordenar');
+        }
+    })
+    .catch(e => {
+        console.error('Error ordenando carpeta:', e);
+        KinaryToast.error('Error: ' + e.message);
+    });
+}
+
+function mostrarModalResultados(data) {
+    const movidos = data.movidos || 0;
+    const errores = data.errores || 0;
+    const ignorados = data.ignorados || 0;
+    const total = movidos + errores + ignorados;
+    
+    document.getElementById('modalMovidos').textContent = movidos;
+    document.getElementById('modalErrores').textContent = errores;
+    document.getElementById('modalIgnorados').textContent = ignorados;
+    document.getElementById('modalTotal').textContent = total;
+    
+    const iconEl = document.getElementById('modalIcon');
+    const modalTitle = document.querySelector('#modalResultados h3');
+    
+    if (errores > 0) {
+        iconEl.innerHTML = '<i class="bi bi-exclamation-circle" style="color: var(--color-warning);"></i>';
+        iconEl.style.background = 'var(--color-warning-subtle)';
+        modalTitle.textContent = 'Organización Completada (con errores)';
+        document.getElementById('modalMensaje').textContent = `Se movieron ${movidos} archivo(s), pero hubo ${errores} error(es).`;
+    } else if (movidos === 0) {
+        iconEl.innerHTML = '<i class="bi bi-info-circle" style="color: var(--color-info);"></i>';
+        iconEl.style.background = 'var(--color-info-subtle)';
+        modalTitle.textContent = 'Operación Completada';
+        document.getElementById('modalMensaje').textContent = 'No había archivos para organizar.';
+    } else {
+        iconEl.innerHTML = '<i class="bi bi-check-circle" style="color: var(--color-success);"></i>';
+        iconEl.style.background = 'var(--color-success-subtle)';
+        modalTitle.textContent = 'Organización Completada';
+        document.getElementById('modalMensaje').textContent = `Se movieron exitosamente ${movidos} archivo(s).`;
+    }
+    
+    document.getElementById('modalResultados').style.display = 'flex';
+}
+
+function cerrarModalResultados() {
+    document.getElementById('modalResultados').style.display = 'none';
+}
+
+function recargarPagina() {
+    location.reload();
+}
+</script>
+{% endblock %}

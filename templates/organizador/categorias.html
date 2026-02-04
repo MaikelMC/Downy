@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+
+{% block title %}Categorías - Downy{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="mb-4">
+    <div class="d-flex justify-content-between align-items-start">
+        <div>
+            <h1 style="font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; margin: 0;">Categorías</h1>
+            <p style="font-size: 0.9375rem; color: var(--color-text-secondary); margin: 0.5rem 0 0;">
+                Administra tus categorías de organización
+            </p>
+        </div>
+        <a href="{% url 'organizador:categoria_crear' %}" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Nueva Categoría
+        </a>
+    </div>
+</div>
+
+<!-- Categories Grid -->
+<div class="row g-3">
+    {% for categoria in categorias %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card {% if not categoria.activa %}opacity-50{% endif %}" style="transition: all var(--transition-base);">
+            <!-- Card Header with Title and Status -->
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div style="display: flex; align-items: center; gap: var(--spacing-sm);">
+                    <div style="width: 36px; height: 36px; background: var(--color-primary-subtle); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
+                        📁
+                    </div>
+                    <h4 class="card-header-title">{{ categoria.nombre }}</h4>
+                </div>
+                {% if not categoria.activa %}
+                    <span class="badge badge-warning">Inactiva</span>
+                {% endif %}
+            </div>
+            
+            <!-- Card Body -->
+            <div class="card-body">
+                <div style="margin-bottom: var(--spacing-md);">
+                    <p style="font-size: 0.8125rem; color: var(--color-text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 0.5rem;">Destino</p>
+                    <code style="background: var(--color-bg-tertiary); padding: 0.5rem 0.75rem; border-radius: 0.375rem; display: block; word-break: break-all; font-size: 0.8125rem; color: var(--color-text-primary);">{{ categoria.carpeta_destino }}</code>
+                </div>
+                
+                <div>
+                    <p style="font-size: 0.8125rem; color: var(--color-text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 0.5rem;">Extensiones</p>
+                    <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                        {% for regla in categoria.reglas.all %}
+                            <span class="badge badge-primary">{{ regla.extension }}</span>
+                        {% empty %}
+                            <span style="font-size: 0.875rem; color: var(--color-text-tertiary);">Ninguna configurada</span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Card Footer with Actions -->
+            <div class="card-footer" style="background: var(--color-bg-secondary); border-top: 1px solid var(--color-border-subtle);">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--spacing-sm);">
+                    <div style="display: flex; gap: var(--spacing-sm);">
+                        <a href="{% url 'organizador:categoria_editar' categoria.pk %}" class="btn btn-secondary btn-sm">
+                            <i class="bi bi-pencil"></i> Editar
+                        </a>
+                        <button type="button" class="btn btn-sm" style="background: var(--color-danger-subtle); color: var(--color-danger); border: none; font-weight: 600;" 
+                                onclick="confirmarEliminar('{{ categoria.pk }}', '{{ categoria.nombre }}')">
+                            <i class="bi bi-trash"></i> Eliminar
+                        </button>
+                        <form id="form-eliminar-{{ categoria.pk }}" method="post" 
+                              action="{% url 'organizador:categoria_eliminar' categoria.pk %}" class="d-none">
+                            {% csrf_token %}
+                        </form>
+                    </div>
+                    
+                    <div class="form-check" style="margin: 0;">
+                        <input type="checkbox" class="form-check-input categoria-toggle" 
+                               id="toggle-{{ categoria.pk }}" 
+                               data-id="{{ categoria.pk }}"
+                               {% if categoria.activa %}checked{% endif %}>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="card" style="border: 2px dashed var(--color-border);">
+            <div class="card-body" style="padding: 3rem var(--spacing-lg); text-align: center;">
+                <i class="bi bi-tags" style="font-size: 3rem; color: var(--color-text-tertiary); opacity: 0.5; display: block; margin-bottom: var(--spacing-md);"></i>
+                <p style="font-size: 1.125rem; font-weight: 600; color: var(--color-text-primary); margin: 0;">No hay categorías</p>
+                <p style="color: var(--color-text-secondary); margin: 0.5rem 0 var(--spacing-lg);">Crea tu primera categoría para empezar a organizar</p>
+                <a href="{% url 'organizador:categoria_crear' %}" class="btn btn-primary">
+                    <i class="bi bi-plus-lg"></i> Crear Categoría
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function confirmarEliminar(id, nombre) {
+    const message = `¿Eliminar la categoría "<strong>${nombre}</strong>"?<br><small style="color: var(--color-text-secondary);">Esta acción no se puede deshacer.</small>`;
+    
+    if (confirm(`¿Está seguro de eliminar la categoría "${nombre}"?`)) {
+        document.getElementById(`form-eliminar-${id}`).submit();
+    }
+}
+
+document.querySelectorAll('.categoria-toggle').forEach(toggle => {
+    toggle.addEventListener('change', async function() {
+        const categoriaId = this.dataset.id;
+        const activa = this.checked;
+        
+        try {
+            const response = await fetch(`/api/categoria/${categoriaId}/toggle/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || '',
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ activa: activa })
+            });
+            
+            if (response.ok) {
+                const card = this.closest('.card');
+                if (activa) {
+                    card.classList.remove('opacity-50');
+                    KinaryToast.success('Categoría activada');
+                } else {
+                    card.classList.add('opacity-50');
+                    KinaryToast.warning('Categoría desactivada');
+                }
+            } else {
+                KinaryToast.error('No se pudo actualizar el estado');
+                this.checked = !this.checked;
+            }
+        } catch (e) {
+            console.error(e);
+            KinaryToast.error('Error de conexión');
+            this.checked = !this.checked;
+        }
+    });
+});
+</script>
+{% endblock %}

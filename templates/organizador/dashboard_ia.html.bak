@@ -1,0 +1,790 @@
+{% extends "base.html" %}
+
+{% block title %}
+Dashboard de IA - Renombrado Inteligente | Kinary
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <h1 class="mb-0">🤖 Dashboard de Renombrado Inteligente</h1>
+                    <p class="text-muted mt-2">Revisa y confirma los análisis de archivos antes de aplicar los cambios</p>
+                </div>
+                <button class="btn btn-primary btn-lg" id="btnAnalizarCarpeta" onclick="analizarCarpeta()">
+                    <i class="fas fa-sync-alt"></i> Analizar Carpeta de Descargas
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Estadísticas Rápidas -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-gradient text-white border-0 shadow-sm card-pendientes" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);" onclick="filtrarPorEstado('pendiente', this)">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-uppercase font-weight-bold mb-0 text-metric">Pendientes</h6>
+                            <h3 class="mb-0 mt-2 numero-metric" id="totalPendientes">{{ total_pendientes }}</h3>
+                        </div>
+                        <i class="fas fa-hourglass-half fa-2x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-gradient text-white border-0 shadow-sm card-confirmados" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);" onclick="filtrarPorEstado('confirmado', this)">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-uppercase font-weight-bold mb-0 text-metric">Confirmados</h6>
+                            <h3 class="mb-0 mt-2 numero-metric" id="totalConfirmados">{{ total_confirmados }}</h3>
+                        </div>
+                        <i class="fas fa-check-circle fa-2x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-gradient text-white border-0 shadow-sm card-aplicados" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);" onclick="filtrarPorEstado('aplicado', this)">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-uppercase font-weight-bold mb-0 text-metric">Aplicados</h6>
+                            <h3 class="mb-0 mt-2 numero-metric" id="totalAplicados">{{ total_aplicados }}</h3>
+                        </div>
+                        <i class="fas fa-check-double fa-2x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-gradient text-white border-0 shadow-sm card-rechazados" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);" onclick="filtrarPorEstado('rechazado', this)">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-uppercase font-weight-bold mb-0 text-metric">Rechazados</h6>
+                            <h3 class="mb-0 mt-2 numero-metric" id="totalRechazados">0</h3>
+                        </div>
+                        <i class="fas fa-times-circle fa-2x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabs de navegación -->
+    <ul class="nav nav-tabs nav-fill mb-4" role="tablist">
+        <li class="nav-item">
+            <a class="nav-link active" id="tab-pendientes" data-toggle="tab" href="#pendientes" role="tab">
+                ⏳ Análisis Pendientes (<span id="badge-pendientes">{{ total_pendientes }}</span>)
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" id="tab-confirmados" data-toggle="tab" href="#confirmados" role="tab">
+                ✅ Confirmados (<span id="badge-confirmados">{{ total_confirmados }}</span>)
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" id="tab-aplicados" data-toggle="tab" href="#aplicados" role="tab">
+                🎉 Aplicados
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" id="tab-rechazados" data-toggle="tab" href="#rechazados" role="tab">
+                ❌ Rechazados
+            </a>
+        </li>
+    </ul>
+
+    <!-- Contenido de las Tabs -->
+    <div class="tab-content">
+        <!-- TAB: Análisis Pendientes -->
+        <div id="pendientes" class="tab-pane fade show active" role="tabpanel">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-light border-bottom">
+                    <h5 class="mb-0">⏳ Archivos en espera de confirmación</h5>
+                    <small class="text-muted">Revisa los nombres sugeridos por la IA y confirma o rechaza los cambios</small>
+                </div>
+                <div class="card-body">
+                    <div id="listaPendientes" class="analisis-list">
+                        <div class="text-center py-5">
+                            <i class="fas fa-spinner fa-spin fa-2x text-muted mb-3"></i>
+                            <p class="text-muted">Cargando análisis pendientes...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: Análisis Confirmados -->
+        <div id="confirmados" class="tab-pane fade" role="tabpanel">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-light border-bottom">
+                    <h5 class="mb-0">✅ En cola de procesamiento</h5>
+                    <small class="text-muted">Estos análisis han sido confirmados y se procesarán automáticamente</small>
+                </div>
+                <div class="card-body">
+                    <div id="listaConfirmados" class="analisis-list">
+                        <div class="text-center py-5">
+                            <i class="fas fa-spinner fa-spin fa-2x text-muted mb-3"></i>
+                            <p class="text-muted">Cargando análisis confirmados...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: Análisis Aplicados -->
+        <div id="aplicados" class="tab-pane fade" role="tabpanel">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-light border-bottom">
+                    <h5 class="mb-0">🎉 Renombrados exitosos</h5>
+                    <small class="text-muted">Historial de archivos renombrados exitosamente</small>
+                </div>
+                <div class="card-body">
+                    <div id="listaAplicados" class="analisis-list">
+                        <div class="text-center py-5">
+                            <i class="fas fa-spinner fa-spin fa-2x text-muted mb-3"></i>
+                            <p class="text-muted">Cargando análisis aplicados...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: Análisis Rechazados -->
+        <div id="rechazados" class="tab-pane fade" role="tabpanel">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-light border-bottom">
+                    <h5 class="mb-0">❌ Rechazados</h5>
+                    <small class="text-muted">Archivos cuyo renombrado fue rechazado</small>
+                </div>
+                <div class="card-body">
+                    <div id="listaRechazados" class="analisis-list">
+                        <div class="text-center py-5">
+                            <i class="fas fa-spinner fa-spin fa-2x text-muted mb-3"></i>
+                            <p class="text-muted">Cargando análisis rechazados...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para ver detalles completos -->
+<div class="modal fade" id="modalDetalles" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-gradient text-white border-0" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                <h5 class="modal-title">📄 Detalles del Análisis</h5>
+                <button type="button" class="close text-white" data-dismiss="modal">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="row mb-3">
+                    <div class="col-md-12">
+                        <h6 class="text-uppercase font-weight-bold text-muted">Nombre Actual</h6>
+                        <p class="lead" id="modal-nombre-actual"></p>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-12">
+                        <h6 class="text-uppercase font-weight-bold text-muted">Nombre Sugerido</h6>
+                        <p class="lead text-success" id="modal-nombre-sugerido"></p>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-12">
+                        <h6 class="text-uppercase font-weight-bold text-muted">Razón del Análisis</h6>
+                        <p id="modal-razon"></p>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <h6 class="text-uppercase font-weight-bold text-muted">Confianza de IA</h6>
+                        <div class="progress">
+                            <div id="modal-confianza-bar" class="progress-bar bg-success" role="progressbar" style="width: 0%;">
+                                <span id="modal-confianza-text">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-uppercase font-weight-bold text-muted">Estado</h6>
+                        <p id="modal-estado"></p>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-12">
+                        <h6 class="text-uppercase font-weight-bold text-muted">Vista Previa del Contenido</h6>
+                        <div class="alert alert-light border" style="max-height: 300px; overflow-y: auto;">
+                            <small id="modal-contenido"></small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-top bg-light">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cerrar</button>
+                <button type="button" class="btn btn-success" id="btnModalConfirmar" onclick="confirmarAnalisis()">
+                    ✅ Confirmar Cambios
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Estilos personalizados -->
+<style>
+    .analisis-list {
+        display: grid;
+        gap: 1rem;
+    }
+
+    .analisis-item {
+        border-left: 4px solid #667eea;
+        transition: all 0.3s ease;
+        animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .analisis-item:hover {
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+        transform: translateY(-2px);
+    }
+
+    .analisis-item.confirmado {
+        border-left-color: #28a745;
+    }
+
+    .analisis-item.aplicado {
+        border-left-color: #20c997;
+        opacity: 0.8;
+    }
+
+    .analisis-item.rechazado {
+        border-left-color: #dc3545;
+        opacity: 0.7;
+    }
+
+    .badge-archivo {
+        display: inline-block;
+        background: #f8f9fa;
+        border-radius: 4px;
+        padding: 0.25rem 0.75rem;
+        font-size: 0.85rem;
+        margin: 0.25rem;
+        font-family: 'Monaco', 'Courier New', monospace;
+    }
+
+    .badge-archivo.actual {
+        color: #dc3545;
+    }
+
+    .badge-archivo.sugerido {
+        color: #28a745;
+    }
+
+    .arrow-renombrado {
+        display: inline-block;
+        margin: 0 0.5rem;
+        color: #999;
+    }
+
+    .confianza-low {
+        color: #ffc107;
+    }
+
+    .confianza-medium {
+        color: #28a745;
+    }
+
+    .confianza-high {
+        color: #007bff;
+    }
+
+    .btn-action-group {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+
+    .tab-content {
+        background: #fff;
+        border-radius: 0 0 0.5rem 0.5rem;
+    }
+
+    .nav-tabs .nav-link {
+        color: #495057;
+        border: none;
+        border-bottom: 3px solid transparent;
+        font-weight: 500;
+        transition: all 0.3s ease;
+    }
+
+    .nav-tabs .nav-link:hover {
+        border-bottom-color: #667eea;
+        color: #667eea;
+    }
+
+    .nav-tabs .nav-link.active {
+        color: #667eea;
+        border-bottom-color: #667eea;
+        background: none;
+    }
+
+    .bg-gradient {
+        background-attachment: fixed;
+    }
+
+    .opacity-50 {
+        opacity: 0.5;
+    }
+
+    /* Estilos específicos para métricas en tarjetas con gradientes */
+    .card.bg-gradient {
+        position: relative;
+    }
+
+    .card.bg-gradient .card-body {
+        position: relative;
+        z-index: 1;
+    }
+
+    .card.bg-gradient .card-body h6 {
+        color: #FFFFFF !important;
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.4) !important;
+        font-weight: 700 !important;
+        font-size: 0.75rem !important;
+        letter-spacing: 0.05em !important;
+    }
+
+    .card.bg-gradient .card-body h3 {
+        color: #FFFFFF !important;
+        text-shadow: 0 3px 6px rgba(0, 0, 0, 0.4) !important;
+        font-weight: 800 !important;
+        font-size: 2.5rem !important;
+        line-height: 1 !important;
+        margin-top: 0.5rem !important;
+    }
+
+    .card.bg-gradient .card-body .opacity-50 {
+        color: rgba(255, 255, 255, 0.9) !important;
+        opacity: 0.9 !important;
+    }
+
+    .card.bg-gradient .card-body i {
+        color: rgba(255, 255, 255, 0.95) !important;
+    }
+
+    /* Asegurar que todo texto en cards con gradientes sea blanco */
+    .card.bg-gradient {
+        --bs-body-color: #FFFFFF;
+    }
+
+    .card.bg-gradient .text-white {
+        color: #FFFFFF !important;
+    }
+
+    .card.bg-gradient .font-weight-bold {
+        color: #FFFFFF !important;
+    }
+
+    /* Colores específicos para cada métrica */
+    .card-pendientes .text-metric {
+        color: #e8d5f2 !important;
+    }
+
+    .card-pendientes .numero-metric {
+        color: #ffffff !important;
+        text-shadow: 0 2px 8px rgba(102, 126, 234, 0.5) !important;
+    }
+
+    .card-confirmados .text-metric {
+        color: #ffe6f0 !important;
+    }
+
+    .card-confirmados .numero-metric {
+        color: #ffffff !important;
+        text-shadow: 0 2px 8px rgba(245, 87, 108, 0.5) !important;
+    }
+
+    .card-aplicados .text-metric {
+        color: #d4f5ff !important;
+    }
+
+    .card-aplicados .numero-metric {
+        color: #ffffff !important;
+        text-shadow: 0 2px 8px rgba(79, 172, 254, 0.5) !important;
+    }
+
+    .card-rechazados .text-metric {
+        color: #ffe8d4 !important;
+    }
+
+    .card-rechazados .numero-metric {
+        color: #ffffff !important;
+        text-shadow: 0 2px 8px rgba(250, 112, 154, 0.5) !important;
+    }
+
+    /* Estilos para interactividad de tarjetas */
+    .card.bg-gradient {
+        cursor: pointer;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .card.bg-gradient:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.2) !important;
+    }
+
+    .card.bg-gradient.active {
+        box-shadow: 0 0 20px rgba(255, 255, 255, 0.4) !important;
+        border: 2px solid rgba(255, 255, 255, 0.6) !important;
+    }
+</style>
+
+<script>
+    let analisisActual = null;
+
+    // Obtener CSRF token desde la cookie
+    function getCookie(name) {
+        const value = `; ${document.cookie}`;
+        const parts = value.split(`; ${name}=`);
+        if (parts.length === 2) return parts.pop().split(';').shift();
+    }
+
+    function getCSRFToken() {
+        return getCookie('csrftoken') || '';
+    }
+
+    // Cargar análisis al abrir las tabs
+    document.querySelector('#tab-pendientes').addEventListener('click', function(e) {
+        e.preventDefault();
+        cargarAnalisis('pendiente', '#listaPendientes', 'pendientes');
+        marcarTabActiva('tab-pendientes');
+    });
+
+    document.querySelector('#tab-confirmados').addEventListener('click', function(e) {
+        e.preventDefault();
+        cargarAnalisis('confirmado', '#listaConfirmados', 'confirmados');
+        marcarTabActiva('tab-confirmados');
+    });
+
+    document.querySelector('#tab-aplicados').addEventListener('click', function(e) {
+        e.preventDefault();
+        cargarAnalisis('aplicado', '#listaAplicados', 'aplicados');
+        marcarTabActiva('tab-aplicados');
+    });
+
+    document.querySelector('#tab-rechazados').addEventListener('click', function(e) {
+        e.preventDefault();
+        cargarAnalisis('rechazado', '#listaRechazados', 'rechazados');
+        marcarTabActiva('tab-rechazados');
+    });
+
+    // Cargar análisis pendientes al abrir
+    cargarAnalisis('pendiente', '#listaPendientes', 'pendientes');
+
+    // Función para marcar tab activo
+    function marcarTabActiva(tabId) {
+        document.querySelectorAll('.nav-link').forEach(tab => {
+            tab.classList.remove('active');
+        });
+        document.getElementById(tabId).classList.add('active');
+    }
+
+    // Función para filtrar desde las tarjetas de métricas
+    function filtrarPorEstado(estado, element) {
+        // Remover clase active de todas las tarjetas
+        document.querySelectorAll('.card.bg-gradient').forEach(card => {
+            card.classList.remove('active');
+        });
+        // Agregar clase active a la tarjeta clickeada
+        element.classList.add('active');
+
+        // Mapear estado a tab
+        const tabMap = {
+            'pendiente': { tab: 'tab-pendientes', selector: '#listaPendientes', tipo: 'pendientes' },
+            'confirmado': { tab: 'tab-confirmados', selector: '#listaConfirmados', tipo: 'confirmados' },
+            'aplicado': { tab: 'tab-aplicados', selector: '#listaAplicados', tipo: 'aplicados' },
+            'rechazado': { tab: 'tab-rechazados', selector: '#listaRechazados', tipo: 'rechazados' }
+        };
+
+        const config = tabMap[estado];
+        if (config) {
+            marcarTabActiva(config.tab);
+            cargarAnalisis(estado, config.selector, config.tipo);
+        }
+    }
+
+    function cargarAnalisis(estado, selector, tipo) {
+        fetch(`/api/analisis-ia/listar/?estado=${estado}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.ok) {
+                    const contenedor = document.querySelector(selector);
+                    
+                    if (data.analisis.length === 0) {
+                        contenedor.innerHTML = `
+                            <div class="text-center py-5">
+                                <i class="fas fa-inbox fa-2x text-muted mb-3"></i>
+                                <p class="text-muted">No hay análisis en estado "${estado}"</p>
+                            </div>
+                        `;
+                        return;
+                    }
+                    
+                    let html = '';
+                    data.analisis.forEach(analisis => {
+                        html += renderAnalisisItem(analisis, tipo);
+                    });
+                    
+                    contenedor.innerHTML = html;
+                    
+                    // Actualizar badges
+                    actualizarBadges(data);
+                } else {
+                    console.error('Error cargando análisis:', data.error);
+                }
+            })
+            .catch(error => console.error('Error:', error));
+    }
+
+    function renderAnalisisItem(analisis, tipo) {
+        const confianzaClase = analisis.confianza < 50 ? 'confianza-low' : 
+                               analisis.confianza < 75 ? 'confianza-medium' : 'confianza-high';
+        
+        let botones = '';
+        
+        if (tipo === 'pendientes') {
+            botones = `
+                <button class="btn btn-sm btn-success" onclick="confirmarAnalisisID(${analisis.id})">
+                    ✅ Confirmar
+                </button>
+                <button class="btn btn-sm btn-danger" onclick="rechazarAnalisisID(${analisis.id})">
+                    ❌ Rechazar
+                </button>
+                <button class="btn btn-sm btn-info" onclick="verDetalles(${analisis.id})">
+                    👁️ Detalles
+                </button>
+            `;
+        } else if (tipo === 'confirmados') {
+            botones = `
+                <button class="btn btn-sm btn-primary" onclick="aplicarAnalisisID(${analisis.id})">
+                    🚀 Aplicar Ahora
+                </button>
+                <button class="btn btn-sm btn-danger" onclick="rechazarAnalisisID(${analisis.id})">
+                    ❌ Cancelar
+                </button>
+            `;
+        } else if (tipo === 'aplicados') {
+            botones = `<span class="badge badge-success">✅ Completado</span>`;
+        } else if (tipo === 'rechazados') {
+            botones = `<span class="badge badge-danger">❌ Rechazado</span>`;
+        }
+        
+        return `
+            <div class="card analisis-item ${analisis.estado} border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <div class="mb-2">
+                                <span class="badge-archivo actual">${analisis.nombre_actual}</span>
+                                <span class="arrow-renombrado">→</span>
+                                <span class="badge-archivo sugerido">${analisis.nombre_sugerido}</span>
+                            </div>
+                            <small class="text-muted d-block mb-2">
+                                <i class="fas fa-lightbulb"></i> ${analisis.razon}
+                            </small>
+                            <small class="text-muted d-block">
+                                <i class="fas fa-calendar"></i> ${analisis.fecha}
+                            </small>
+                        </div>
+                        <div class="col-md-4 text-right">
+                            <div class="mb-2">
+                                <small class="text-muted">Confianza:</small><br>
+                                <span class="${confianzaClase} font-weight-bold">${analisis.confianza}%</span>
+                            </div>
+                            <div class="btn-action-group mt-2">
+                                ${botones}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function actualizarBadges(data) {
+        document.getElementById('totalPendientes').textContent = data.total;
+        document.getElementById('badge-pendientes').textContent = data.total;
+    }
+
+    function confirmarAnalisisID(id) {
+        if (!confirm('¿Confirmar este análisis? Se renombrará el archivo.')) return;
+        
+        fetch('/api/analisis-ia/confirmar/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken()
+            },
+            body: JSON.stringify({ id: id })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.ok) {
+                showAlert('success', '✅ ' + data.mensaje);
+                cargarAnalisis('pendiente', '#listaPendientes', 'pendientes');
+                cargarAnalisis('confirmado', '#listaConfirmados', 'confirmados');
+            } else {
+                showAlert('error', '❌ ' + data.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showAlert('error', 'Error confirmando análisis');
+        });
+    }
+
+    function rechazarAnalisisID(id) {
+        if (!confirm('¿Rechazar este análisis? El archivo mantendra su nombre actual.')) return;
+        
+        fetch('/api/analisis-ia/rechazar/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken()
+            },
+            body: JSON.stringify({ id: id })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.ok) {
+                showAlert('success', '❌ ' + data.mensaje);
+                cargarAnalisis('pendiente', '#listaPendientes', 'pendientes');
+            } else {
+                showAlert('error', data.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showAlert('error', 'Error rechazando análisis');
+        });
+    }
+
+    function aplicarAnalisisID(id) {
+        if (!confirm('¿Aplicar este renombrado ahora? No se puede deshacer.')) return;
+        
+        const btn = event.target;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Procesando...';
+        
+        fetch('/api/analisis-ia/aplicar/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken()
+            },
+            body: JSON.stringify({ id: id })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.ok) {
+                showAlert('success', data.mensaje);
+                cargarAnalisis('confirmado', '#listaConfirmados', 'confirmados');
+                cargarAnalisis('aplicado', '#listaAplicados', 'aplicados');
+            } else {
+                showAlert('error', data.error);
+                btn.disabled = false;
+                btn.innerHTML = '🚀 Aplicar Ahora';
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showAlert('error', 'Error aplicando análisis');
+            btn.disabled = false;
+            btn.innerHTML = '🚀 Aplicar Ahora';
+        });
+    }
+
+    function verDetalles(id) {
+        // Aquí iría la lógica para cargar los detalles del análisis
+        alert('Detalles del análisis #' + id);
+    }
+
+    function confirmarAnalisis() {
+        if (analisisActual) {
+            confirmarAnalisisID(analisisActual.id);
+            $('#modalDetalles').modal('hide');
+        }
+    }
+
+    function analizarCarpeta() {
+        const btn = document.getElementById('btnAnalizarCarpeta');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analizando...';
+        
+        fetch('/api/analisis-ia/analizar-carpeta/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken()
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.ok) {
+                showAlert('success', `📊 ${data.mensaje}`);
+                cargarAnalisis('pendiente', '#listaPendientes', 'pendientes');
+            } else {
+                showAlert('error', data.error);
+            }
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-sync-alt"></i> Analizar Carpeta de Descargas';
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showAlert('error', 'Error analizando carpeta');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-sync-alt"></i> Analizar Carpeta de Descargas';
+        });
+    }
+
+    function showAlert(type, message) {
+        // Implementar toast o alerta visual
+        const alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
+        const alertHTML = `
+            <div class="alert ${alertClass} alert-dismissible fade show position-fixed" 
+                 style="top: 20px; right: 20px; z-index: 9999; min-width: 300px;" 
+                 role="alert">
+                ${message}
+                <button type="button" class="close" data-dismiss="alert">×</button>
+            </div>
+        `;
+        document.body.insertAdjacentHTML('beforeend', alertHTML);
+        setTimeout(() => {
+            const alerts = document.querySelectorAll('.position-fixed.alert');
+            alerts.forEach(a => a.remove());
+        }, 5000);
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,98 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+*.egg
+pip-wheel-metadata/
+
+# PyInstaller
+*.spec
+localpycs/
+
+# Installer outputs / installers
+Mi_Instalador/Output/
+Mi_Instalador/*.iss
+Output/
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+venv.bak/
+
+# Editor directories and files
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs and databases
+*.log
+*.log.*
+*.sqlite3
+db.sqlite3
+*/db.sqlite3
+
+# Django stuff:
+staticfiles/
+media/
+/.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment / secrets
+.env
+.env.*
+secrets.yml
+secrets.json
+credentials.json
+credentials/
+
+# Keys and certificates
+*.pem
+*.key
+*.crt
+
+# Pytest / coverage
+.pytest_cache/
+coverage.xml
+
+# Others
+.mypy_cache/
+.cache/
+*.swp
+*~
+
+# Ignore build artifacts that may contain local bytecode from pyinstaller
+build/
+dist/
+Kinary*.spec
+
+# Ignore large or binary artifacts
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Node / front-end
+node_modules/
+npm-debug.log
+
+# Local secrets file patterns that might contain API keys
+config/*.local
+local_settings.py
+
+# End of .gitignore

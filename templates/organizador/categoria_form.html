@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if categoria %}Editar{% else %}Nueva{% endif %} Categoría - Organizador{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">
+    <i class="bi bi-{% if categoria %}pencil{% else %}plus-lg{% endif %}"></i> 
+    {% if categoria %}Editar categoría{% else %}Nueva categoría{% endif %}
+</h2>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post">
+            {% csrf_token %}
+            
+            <div class="row">
+                <div class="col-md-2">
+                    <div class="mb-3">
+                        <label for="icono" class="form-label">Icono</label>
+                        <input type="text" class="form-control text-center" id="icono" name="icono" 
+                               value="{{ categoria.icono|default:'📁' }}" style="font-size: 1.5rem;">
+                        <div class="form-text">Emoji</div>
+                    </div>
+                </div>
+                <div class="col-md-10">
+                    <div class="mb-3">
+                        <label for="nombre" class="form-label">Nombre de la categoría</label>
+                        <input type="text" class="form-control" id="nombre" name="nombre" 
+                               value="{{ categoria.nombre|default:'' }}" required 
+                               placeholder="Ej: Imágenes, Documentos, Instaladores...">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <label for="carpeta_destino" class="form-label">Carpeta de destino</label>
+                <div class="input-group">
+                    <input type="text" class="form-control" id="carpeta_destino" name="carpeta_destino" 
+                           value="{{ categoria.carpeta_destino|default:'' }}" required
+                           placeholder="Ej: ~/Pictures o C:\\Users\\TuUsuario\\Pictures">
+                    <button type="button" class="btn btn-outline-secondary" id="btnSeleccionarDestino">
+                        <i class="bi bi-folder2-open"></i> Seleccionar carpeta
+                    </button>
+                </div>
+                <div class="form-text">
+                    Ruta donde se moverán los archivos de esta categoría. Se creará automáticamente si no existe.
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label for="extensiones" class="form-label">Extensiones de archivo</label>
+                <div class="mb-2">
+                    <small class="text-muted">Botones rápidos de tipos comunes:</small><br>
+                    <button type="button" class="btn btn-sm btn-outline-info" data-extensions="jpg, jpeg, png, gif, webp, svg, bmp, ico, tiff">
+                        🖼️ Imágenes
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-info" data-extensions="pdf, doc, docx, xls, xlsx, csv, ppt, pptx, txt, md, odt, ods, odp, rtf">
+                        📄 Documentos
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-info" data-extensions="mp3, wav, flac, aac, ogg, wma, m4a, aiff, ape">
+                        🎵 Música
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-info" data-extensions="mp4, mkv, avi, mov, wmv, webm, flv, m4v, 3gp, ogv, ts">
+                        🎬 Videos
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-info" data-extensions="zip, rar, 7z, tar, gz, bz2, xz, iso">
+                        📦 Comprimidos
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-info" data-extensions="exe, msi, dmg, deb, rpm, appimage, pkg">
+                        💿 Instaladores
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-info" data-extensions="py, js, html, css, java, cpp, c, h, json, xml, yaml, yml, go, rs, php, rb, swift">
+                        💻 Código
+                    </button>
+                </div>
+                <textarea class="form-control" id="extensiones" name="extensiones" 
+                          rows="3" placeholder="pdf, doc, docx, xls, xlsx&#10;Separa las extensiones con comas (sin el punto)"
+                          style="font-family: monospace;">{% if categoria %}{% for regla in categoria.reglas.all %}{{ regla.extension }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</textarea>
+                <div class="form-text">
+                    Ingresa las extensiones separadas por comas (sin el punto). Ej: pdf, doc, docx, jpg, png
+                </div>
+            </div>
+            
+            {% if categoria %}
+            <div class="mb-3">
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="activa" name="activa" 
+                           {% if categoria.activa %}checked{% endif %}>
+                    <label class="form-check-label" for="activa">Categoría activa</label>
+                </div>
+            </div>
+            {% endif %}
+            
+            <hr>
+            
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-save"></i> {% if categoria %}Guardar cambios{% else %}Crear categoría{% endif %}
+            </button>
+            <a href="{% url 'organizador:categorias' %}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Cancelar
+            </a>
+        </form>
+    </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-header bg-info text-white">
+        <i class="bi bi-lightbulb"></i> Ejemplos de extensiones
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4">
+                <h6>🖼️ Imágenes</h6>
+                <code class="d-block mb-2">jpg, png, gif, webp, svg, bmp</code>
+            </div>
+            <div class="col-md-4">
+                <h6>📄 Documentos</h6>
+                <code class="d-block mb-2">pdf, doc, docx, xls, xlsx, csv, ppt, pptx, txt, md</code>
+            </div>
+            <div class="col-md-4">
+                <h6>💿 Instaladores</h6>
+                <code class="d-block mb-2">exe, msi, dmg, deb, rpm</code>
+            </div>
+            <div class="col-md-4 mt-3">
+                <h6>🎵 Música</h6>
+                <code class="d-block mb-2">mp3, wav, flac, aac, ogg, m4a</code>
+            </div>
+            <div class="col-md-4 mt-3">
+                <h6>🎬 Videos</h6>
+                <code class="d-block mb-2">mp4, mkv, avi, mov, webm, flv</code>
+            </div>
+            <div class="col-md-4 mt-3">
+                <h6>📦 Comprimidos</h6>
+                <code class="d-block mb-2">zip, rar, 7z, tar, gz, bz2</code>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Botones rápidos de tipos de archivo
+document.querySelectorAll('button[data-extensions]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const extensiones = btn.dataset.extensions;
+        const textarea = document.getElementById('extensiones');
+        textarea.value = extensiones;
+        textarea.focus();
+        KinaryUI.info('Extensiones cargadas. Puedes modificarlas antes de guardar.', 'Tipo seleccionado');
+    });
+});
+
+document.getElementById('btnSeleccionarDestino')?.addEventListener('click', async () => {
+    try {
+        const initial = document.getElementById('carpeta_destino').value || '';
+        const url = new URL('{% url "organizador:api_seleccionar_carpeta" %}', window.location.origin);
+        if (initial) url.searchParams.set('initial', initial);
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data.ok && data.path) {
+            document.getElementById('carpeta_destino').value = data.path;
+            KinaryUI.success('Carpeta seleccionada correctamente');
+        } else if (data.cancelled) {
+            // Usuario canceló
+        } else {
+            KinaryUI.error('No se pudo abrir el selector de carpetas. ' + (data.error || ''), 'Error al seleccionar');
+        }
+    } catch (e) {
+        console.error(e);
+        KinaryUI.error('Error al intentar seleccionar carpeta. Revisa la consola.');
+    }
+});
+</script>
+{% endblock %}
